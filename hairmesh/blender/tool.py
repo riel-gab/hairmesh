@@ -29,6 +29,7 @@ ticks HairMesh in the workspace (owner.py; the N panel shows the same notice).""
 import os
 
 import bpy
+from .i18n import NT, R, T, TD
 from bpy.props import BoolProperty, EnumProperty
 
 from ..core import convert as CV, effects as E, groups as G
@@ -237,11 +238,11 @@ class HAIRMESH_WT_tool(bpy.types.WorkSpaceTool):
     def draw_settings(context, layout, tool):
         if not owner.visible(context):                              # the tool is active in a workspace that filters the add-on out
             layout.label(text=owner.NOTICE, icon='ERROR')
-            layout.operator(owner.HAIRMESH_OT_show_in_workspace.bl_idname, text='Show HairMesh Here', icon='CHECKBOX_HLT')
+            layout.operator(owner.HAIRMESH_OT_show_in_workspace.bl_idname, text=T('Show HairMesh Here'), icon='CHECKBOX_HLT')
             return
         if keymaps.tool_keys_off(context):                         # (the keys turned off: the tool would do nothing, silently)
             layout.label(text=owner.KEYS_NOTICE, icon='ERROR')
-            layout.operator(prefs.HAIRMESH_OT_keymap_restore.bl_idname, text='Restore Shortcuts', icon='KEYINGSET')
+            layout.operator(prefs.HAIRMESH_OT_keymap_restore.bl_idname, text=T('Restore Shortcuts'), icon='KEYINGSET')
             return
         hm = context.scene.hairmesh
         row = layout.row(align=True)
@@ -250,7 +251,7 @@ class HAIRMESH_WT_tool(bpy.types.WorkSpaceTool):
             row.prop_enum(hm, 'subtool', key, text='', icon=icon)
         name = layout.row()
         name.ui_units_x = subtool_name_units()
-        name.label(text=subtool_name(hm))
+        name.label(text=T(subtool_name(hm)))
         if hm.subtool == 'SELECT':                                  # 3.8b: the gizmo modes (dimmed when they cannot act: the tooltip says why)
             from .ops_gizmo import blocked_reason, still_modes
             row = layout.row(align=True)
@@ -264,8 +265,8 @@ class HAIRMESH_WT_tool(bpy.types.WorkSpaceTool):
         root = session.find_root(context)
         layout.separator(factor=0.5)
         if root is None:
-            layout.operator('hairmesh.new_project', text='New Project...', icon='ADD')
-            layout.operator('hairmesh.import_project', text='Import .hairmesh...', icon='IMPORT')   # open an existing project straight away (1d of the manual test of the lot ux5)
+            layout.operator('hairmesh.new_project', text=T('New Project...'), icon='ADD')
+            layout.operator('hairmesh.import_project', text=T('Import .hairmesh...'), icon='IMPORT')   # open an existing project straight away (1d of the manual test of the lot ux5)
         else:
             layout.label(text=root.get('hairmesh_project', root.name), icon='OUTLINER_OB_EMPTY')
             head = session.head_object(root)
@@ -278,7 +279,7 @@ class HAIRMESH_WT_tool(bpy.types.WorkSpaceTool):
             if P is not None and project_ops.head_off(context, root, P):   # (the head on screen and the project's parted: Head's tooltip says why)
                 layout.label(text=project_ops.HEAD_APART_TEXT, icon='ERROR')
             if P is None:
-                layout.operator('hairmesh.convert', text='Convert', icon='PLAY')
+                layout.operator('hairmesh.convert', text=T('Convert'), icon='PLAY')
                 return
             # 3.7: Convert, and Confirm / Cancel while a preview is pending, Live / Baked once there are meshes (part 1 of
             # the lot ux7: dimmed when they would do nothing; the tooltip says why)
@@ -339,7 +340,7 @@ class HAIRMESH_OT_set_subtool(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         """(4.2c: the tooltip names the sub-tool of the button — it said "Select / Draw / Scissors" over Guides too)"""
-        return next((it[2] for it in SUBTOOLS if it[0] == properties.subtool), cls.__doc__)
+        return TD(next((it[2] for it in SUBTOOLS if it[0] == properties.subtool), cls.__doc__))
 
     def invoke(self, context, event):
         if self.activate:
@@ -812,8 +813,9 @@ ICON_BTN = 1.2                                                      # an icon-on
 
 
 def _name_col(label, lw=None):
-    w = lw if lw is not None else fit.label_need(f'{label}:', False)
-    return (w, [('label', f'{label}:', 'NONE')], {'field': w})
+    named = T(label) + ':'
+    w = lw if lw is not None else fit.label_need(named, False)
+    return (w, [('label', named, 'NONE')], {'field': w})
 
 
 def field(label, item, *more, lw=None):
@@ -959,9 +961,9 @@ class HAIRMESH_OT_undo_step(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if not undo_op(properties.redo).poll():
-            return 'No step to redo' if properties.redo else 'No step to undo'
-        return (('Redo the last step undone' if properties.redo else 'Undo the last step')
-                + ': a pop-up keeps the keys while it is open, so Ctrl+Z and Ctrl+Shift+Z do nothing here')
+            return TD('No step to redo' if properties.redo else 'No step to undo')
+        return (TD(('Redo the last step undone' if properties.redo else 'Undo the last step')
+                + ': a pop-up keeps the keys while it is open, so Ctrl+Z and Ctrl+Shift+Z do nothing here'))
 
     def execute(self, context):
         op = undo_op(self.redo)
@@ -982,7 +984,7 @@ class HAIRMESH_OT_why(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return properties.why or cls.__doc__
+        return TD(properties.why or cls.__doc__)
 
     def execute(self, context):
         self.report({'INFO'}, self.why)
@@ -1422,7 +1424,7 @@ def group_rows(context, P, room=ROOM):
             tick_rows = [[buttons(context, ('prop', 'group_ticked', 'Convert This Group' + (' (No Mesh)' if not makes else ' (Own Mesh)' if state == 'ticked' and via is not None else '')))]]   # (a checkbox: rule 7 of lot 1.2b)
         # U4 (15/10/2026): the group's step edits the group alone; Match gives it (and the groups inside) the project
         # loop step, which the button says (part 2 of the lot ux7: the row "Project loop step" joined the button)
-        match = dim_op(act('match', text=f'Match Project: {ops_groups.step_text(ps)}'), E.matchActs(P, g))   # (dimmed: already the project's)
+        match = dim_op(act('match', text=NT(f'Match Project: {ops_groups.step_text(ps)}')), E.matchActs(P, g))   # (dimmed: already the project's)
         if off:
             match = (*match[:3], 'ERROR', *match[4:])
         locks, _crowns = E.convReaders(P, {g.id}); step_ok = E.stepReaders(P, {g.id}); lock_ok = locks > 0
@@ -1751,7 +1753,7 @@ class HAIRMESH_OT_expand_all(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return cls.__doc__ if _has_groups(context) else NO_GROUPS
+        return TD(cls.__doc__ if _has_groups(context) else NO_GROUPS)
 
     def execute(self, context):
         from . import ops_outliner
@@ -1864,8 +1866,8 @@ def conversion_below(context, P, room=ROOM):
     idle = False
     plan = ops_groups.plan_of(P)
     m = len(plan) if plan else 0
-    said = ['Convert makes no mesh' if not m else f'Convert makes {m} mesh{"" if m == 1 else "es"}',
-            f'Sliders edit {len(t)} group{"" if len(t) == 1 else "s"}' if t else 'Sliders edit the project defaults']
+    said = [NT('Convert makes no mesh' if not m else f'Convert makes {m} mesh{"" if m == 1 else "es"}'),
+            NT(f'Sliders edit {len(t)} group{"" if len(t) == 1 else "s"}') if t else T('Sliders edit the project defaults')]
     tip = [meshes_text(P, 1e6)] if G.groupsOf(P) else []            # (the names in the tooltip of the line's "i")
     if t:
         tip.append(sliders_text(P, t, 1e6))
@@ -2011,7 +2013,7 @@ def project_rows(context, root, P):
     """The Project tab: the name, the counts, the file (path, unsaved changes), the head, save / save as / import /
     new, migrate hair (3.7b) (without a project: new / import, and Migrate dimmed with what to do first)."""
     if root is None:                                                # (G12: at the width of their texts, the files apart from Migrate)
-        return [[buttons(context, act('new_project', text='New Project...'), act('import', text='Import .hairmesh...'))], [GAP],
+        return [[buttons(context, act('new_project', text=T('New Project...')), act('import', text=T('Import .hairmesh...')))], [GAP],
                 [with_why(buttons(context, dim_op(act('migrate'), False)), MIGRATE_NO_PROJECT)]]
     head = session.head_object(root)
     rows = [[('label', root.get('hairmesh_project', root.name), 'FILE')]]
@@ -2608,7 +2610,7 @@ class HAIRMESH_OT_how_to(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         where, say = how_to(context)
-        return f'{where}: {say}'                                    # (Blender heads the tooltip with the label, "How To")
+        return TD(f'{where}: {say}')                                    # (Blender heads the tooltip with the label, "How To")
 
     def invoke(self, context, event):
         return context.window_manager.invoke_popup(self, width=round(HELP_UNITS * fit.UNIT_PX))
@@ -2714,7 +2716,7 @@ def draw_item(layout, hm, item, width=None):
             lay = layout.row(align=True); lay.active = opts.get('active', True)   # dimmed, still a button (a group included through a ticked one; part 1 of the lot ux7: an action that would change nothing now)
             lay.enabled = opts.get('enabled', True)                 # (lot 1.2a: the empty place of an "i", WHY_SLOT; an "i" that can be one carries enabled=True: the same row in both states)
             lay.alignment = getattr(layout, 'alignment', 'EXPAND')   # (in a left-aligned column the button keeps its text's width)
-        op = lay.operator(idname, text=txt, emboss=opts.get('emboss', True), depress=opts.get('depress', False), **icons.icon_kw(icon))
+        op = lay.operator(idname, text=T(txt), emboss=opts.get('emboss', True), depress=opts.get('depress', False), **icons.icon_kw(icon))
         for k, v in op_props.items():
             setattr(op, k, v)
     elif kind == 'indent':
@@ -2733,10 +2735,10 @@ def draw_item(layout, hm, item, width=None):
             r = lay
             if item[2]:                                             # (a split: a plain row gives the name a share of its own and cuts it)
                 r = lay.split(factor=fit.label_need(f'{item[2]}:', False) / item_need(bpy.context, item, hm), align=True)
-                r.label(text=f'{item[2]}:')
+                r.label(text=T(item[2]) + ':')
             r.row(align=True).prop(data, item[1], expand=True)
         else:
-            lay.prop(data, item[1], text=item[2], slider=is_slider(data.bl_rna.properties.get(item[1])), **kw)   # (item 7: a fraction a slider, a measure or a count a field)
+            lay.prop(data, item[1], text=T(item[2]), slider=is_slider(data.bl_rna.properties.get(item[1])), **kw)   # (item 7: a fraction a slider, a measure or a count a field)
     elif kind == 'toggle':
         lay = layout
         opts = item[4] if len(item) > 4 else {}
@@ -2744,30 +2746,30 @@ def draw_item(layout, hm, item, width=None):
             lay = layout.row(align=True); lay.active = opts.get('active', True)   # dimmed, still editable (a project default nothing reads)
             lay.enabled = opts.get('enabled', True)                 # locked (Second Surface with no bulge)
             lay.alignment = layout.alignment
-        lay.prop(props.data_of(bpy.context, item[1], hm), item[1], text=item[2], icon=item[3], toggle=True)
+        lay.prop(props.data_of(bpy.context, item[1], hm), item[1], text=T(item[2]), icon=item[3], toggle=True)
     elif kind == 'text':
         for i, line in enumerate(text_lines(item, width if width is not None else ROOM)):
             r = layout.row(align=True)
             if len(item) > 3 and not item[3].get('active', True):
                 r.active = False
-            r.label(text=line, **icons.icon_kw(item[2] if i == 0 else ('BLANK1' if item[2] not in (None, 'NONE') else 'NONE')))
+            r.label(text=T(line), **icons.icon_kw(item[2] if i == 0 else ('BLANK1' if item[2] not in (None, 'NONE') else 'NONE')))
     elif kind == 'cols':
         draw_cols(layout, hm, item[1], width if width is not None else ROOM)
     elif kind == 'subtool':
         _k, key, txt, icon = item
-        op = layout.operator('hairmesh.set_subtool', text=txt, icon=icon, depress=hm.subtool == key)
+        op = layout.operator('hairmesh.set_subtool', text=T(txt), icon=icon, depress=hm.subtool == key)
         op.subtool = key; op.activate = True
     elif kind == 'menu':
         lay = layout
         if len(item) > 4 and not item[4].get('active', True):
             lay = layout.row(align=True); lay.active = False         # dimmed, still a menu (it says why when opened; 4.2: the guide's group list)
             lay.alignment = getattr(layout, 'alignment', 'EXPAND')
-        lay.menu(item[1], text=item[2], **icons.icon_kw(item[3]))
+        lay.menu(item[1], text=T(item[2]), **icons.icon_kw(item[3]))
     elif kind == 'label':
         if width is not None and label_wraps(item, width):
             draw_item(layout.column(align=True), hm, text(item[1], item[2]), width)   # never cut with "…": wrapped (part 2b of the lot ux7)
         else:
-            layout.label(text=item[1], **icons.icon_kw(item[2]))
+            layout.label(text=T(item[1]), **icons.icon_kw(item[2]))
     elif kind == 'sep':
         layout.separator()
     elif kind == 'gap':
@@ -2802,9 +2804,9 @@ def draw_item(layout, hm, item, width=None):
             slot.active = copts.get('active', True)                 # dimmed, still editable (as a 'toggle' item)
             slot.enabled = copts.get('enabled', True)
             slot.prop(props.data_of(bpy.context, chk[1], hm), chk[1], text='')   # (a plain checkbox: the title beside it is its name, and a click on the title opens / closes)
-            op = left.operator(HAIRMESH_OT_toggle_block.bl_idname, text=title, emboss=False)
+            op = left.operator(HAIRMESH_OT_toggle_block.bl_idname, text=T(title), emboss=False)
         else:
-            op = left.operator(HAIRMESH_OT_toggle_block.bl_idname, text=title, icon=arrow, emboss=False)
+            op = left.operator(HAIRMESH_OT_toggle_block.bl_idname, text=T(title), icon=arrow, emboss=False)
         op.key = key; op.default = default
         if len(item) > 6 and item[6]:
             right = hdr.row(align=True); right.alignment = 'RIGHT'
@@ -3040,7 +3042,7 @@ def draw_popup(layout, context):
     bar = left.row(align=True); bar.alignment = 'LEFT'; bar.scale_x = TOP_ICON
     for it in subs:
         draw_item(bar, hm, it)
-    left.row().label(text=subtool_name(hm))
+    left.row().label(text=T(subtool_name(hm)))
     right = sp.row(align=True); right.alignment = 'RIGHT'
     for it in rest:
         draw_item(right, hm, it)
@@ -3224,7 +3226,7 @@ class HAIRMESH_MT_move_to_group(bpy.types.Menu):
 def menu_func_object(self, context):
     """Object > HairMesh: the actions as a submenu (menu_items; Blender filters it with the workspace's owner list)."""
     self.layout.separator()
-    self.layout.menu(HAIRMESH_MT_menu.bl_idname, text='HairMesh', **icons.icon_kw(LOGO))
+    self.layout.menu(HAIRMESH_MT_menu.bl_idname, text=T('HairMesh'), **icons.icon_kw(LOGO))
 
 
 _CLASSES = (HAIRMESH_MT_more_tools, HAIRMESH_OT_toggle_tool, HAIRMESH_OT_drop_own_selection, HAIRMESH_OT_set_subtool, HAIRMESH_OT_toggle_block, HAIRMESH_OT_undo_step, HAIRMESH_OT_why, HAIRMESH_UL_conversion, HAIRMESH_OT_expand_all, HAIRMESH_OT_how_to, *SUBTOOL_KEY_OPS, HAIRMESH_OT_open_modifiers, HAIRMESH_MT_walls, HAIRMESH_MT_gizmo, HAIRMESH_MT_group, HAIRMESH_MT_conversion,

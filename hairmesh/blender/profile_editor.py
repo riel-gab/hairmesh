@@ -31,6 +31,7 @@ edit, as the original's commit on pointerup."""
 import time
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import EnumProperty
 
 from ..core import profedit as PE, tube as TB
@@ -133,9 +134,9 @@ class HAIRMESH_OT_profile_editor(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.target == 'PANEL':
-            return ('Edit this profile (the one Apply sweeps) in a frame over the viewport. '
-                    "After Apply, the modifier's Start, Middle and End profiles are edited from its sheet (Edit Profiles)")
-        return cls.__doc__
+            return (TD('Edit this profile (the one Apply sweeps) in a frame over the viewport. '
+                    "After Apply, the modifier's Start, Middle and End profiles are edited from its sheet (Edit Profiles)"))
+        return TD(cls.__doc__)
 
     @classmethod
     def poll(cls, context):
@@ -162,7 +163,7 @@ class HAIRMESH_OT_profile_editor(bpy.types.Operator):
         if self.target == 'TUBE':
             _r, _P, t = selected_tube(context)
             if t is None:
-                self.report({'INFO'}, 'Select a Profile modifier first')
+                self.report({'INFO'}, R('Select a Profile modifier first'))
                 return {'CANCELLED'}
             self.tube_id = t.id
         else:
@@ -239,7 +240,7 @@ class HAIRMESH_OT_profile_editor(bpy.types.Operator):
             if self.hover is not None and not (self.hover[0] < len(n) and 0 <= self.hover[1] < n[self.hover[0]]):
                 self.hover = None
             if not n:
-                self.report({'INFO'}, 'The Profile modifier is gone: Enter or Esc ends the editor')
+                self.report({'INFO'}, R('The Profile modifier is gone: Enter or Esc ends the editor'))
             elif self.sel:
                 self._delete(context, self.sel[-1][0], *(i for _k, i in self.sel))
             elif self.hover is not None:

@@ -34,6 +34,7 @@ group's Loop Step edits the group alone since U4, 15/10/2026) and the Conversion
 ticked groups as setConv does). Every operator ends with session.save_project (one undo step), sync_collections
 and live.update (inside the same undo step)."""
 import bpy
+from .i18n import R, T, TD
 from bpy.props import BoolProperty, IntProperty, StringProperty
 
 from ..core import convert as CV, edit, effects as E, groups as G
@@ -291,14 +292,14 @@ class HAIRMESH_OT_move_to_group(bpy.types.Operator):
         root, P, sel = select.current(context)
         ids = [i for i in sel.items if i in P.items]
         if not ids:
-            self.report({'INFO'}, 'Select curves, walls or groups first')
+            self.report({'INFO'}, R('Select curves, walls or groups first'))
             return {'CANCELLED'}
         got = move_into(self, P, ids, self.group, self.with_walls)
         if got is None:
             return {'CANCELLED'}
         gid, moved = got
         if not moved:                                               # (the target itself, the head: moveItems drops them)
-            self.report({'INFO'}, 'Nothing to move')
+            self.report({'INFO'}, R('Nothing to move'))
             return {'CANCELLED'}
         G.panelsRendered(P, selected_group(context, P))
         from . import ops_outliner
@@ -422,10 +423,10 @@ class HAIRMESH_OT_match_project_step(bpy.types.Operator):
         try:
             _r, P, g = _active(context)
             if g is not None and not E.matchActs(P, g):
-                return match_done(P, g)
+                return TD(match_done(P, g))
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     def execute(self, context):
         root, P, g = _active(context)
@@ -454,10 +455,10 @@ class HAIRMESH_OT_detach_group(bpy.types.Operator):
         try:
             _r, P, g = _active(context)
             if g is not None and not E.detachActs(P, g):
-                return f"{g.name} isn't welded to other groups: nothing to detach"
+                return TD(f"{g.name} isn't welded to other groups: nothing to detach")
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     def execute(self, context):
         root, P, g = _active(context)
@@ -536,14 +537,14 @@ class HAIRMESH_OT_tick_group(bpy.types.Operator):
             try:
                 P = session.get_project(session.find_root(context)); g = P.items.get(properties.group)
                 if g is not None and not E.tickOnlyActs(P, g):
-                    return f'{g.name} is already the only group ticked'
+                    return TD(f'{g.name} is already the only group ticked')
             except Exception:                                       # (a tooltip must never raise)
                 pass
-            return 'Tick this group alone: the others are unticked (the Conversion sliders then edit this group)'
+            return TD('Tick this group alone: the others are unticked (the Conversion sliders then edit this group)')
         try:
-            return _tick_tip(context, properties.group) or cls.__doc__
+            return TD(_tick_tip(context, properties.group) or cls.__doc__)
         except Exception:                                           # (a tooltip must never raise: an unreadable project text)
-            return cls.__doc__
+            return TD(cls.__doc__)
 
     def execute(self, context):
         root = session.find_root(context); P = session.get_project(root)
@@ -586,10 +587,10 @@ class HAIRMESH_OT_tick_all(bpy.types.Operator):
     def description(cls, context, properties):
         try:
             if not E.tickAllActs(session.get_project(session.find_root(context)), properties.on):
-                return TICK_ALL_DONE[properties.on]
+                return TD(TICK_ALL_DONE[properties.on])
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__ if properties.on else 'Untick every group of the Conversion list (the sliders then edit the project defaults)'
+        return TD(cls.__doc__ if properties.on else 'Untick every group of the Conversion list (the sliders then edit the project defaults)')
 
     def execute(self, context):
         # ours (1c of the manual test of 21/10/2026, docs/features-adicionadas.md): the original ticks one by one
@@ -620,10 +621,10 @@ class HAIRMESH_OT_tick_top(bpy.types.Operator):
     def description(cls, context, properties):
         try:
             if not E.tickTopActs(session.get_project(session.find_root(context))):
-                return TICK_TOP_DONE
+                return TD(TICK_TOP_DONE)
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     def execute(self, context):
         # ours (U7 C of docs/fase-3-ux-revisao.md): "convert everything, the sub-groups merged" in one click
@@ -688,7 +689,7 @@ def swatch_menu(self, context):
     if g is None or not g.color:
         return
     self.layout.separator()
-    self.layout.operator(HAIRMESH_OT_clear_group_color.bl_idname, text='Clear Group Color', icon='X').group = g.id
+    self.layout.operator(HAIRMESH_OT_clear_group_color.bl_idname, text=T('Clear Group Color'), icon='X').group = g.id
 
 
 class HAIRMESH_OT_step_from_object(bpy.types.Operator):
@@ -743,10 +744,10 @@ class HAIRMESH_OT_merge_dist_auto(bpy.types.Operator):
             P = session.get_project(session.find_root(context))
             why = tool.merge_auto_why(P) if P is not None else None
             if why:
-                return why                                          # (dimmed: why, tool.merge_auto_why)
+                return TD(why)                                          # (dimmed: why, tool.merge_auto_why)
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     def invoke(self, context, event):
         from . import tool
@@ -991,7 +992,7 @@ class HAIRMESH_OT_snap_mirror_plane(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return cls.why_not(context) or cls.__doc__
+        return TD(cls.why_not(context) or cls.__doc__)
 
     def execute(self, context):
         from ..core import symmetry as SYM

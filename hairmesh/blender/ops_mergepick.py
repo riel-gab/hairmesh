@@ -8,6 +8,7 @@ panel, a header, another area or the D that started it. It measures at the curso
 so Ctrl + wheel before any move already shows the circle. One Pick at a time. The keys are core/mergepick.py; called with a
 `distance` the operator sets it without the modal (the tests, the stress)."""
 import bpy
+from .i18n import R, T, TD
 from bpy.props import FloatProperty
 
 from ..core import groups as G
@@ -52,10 +53,10 @@ class HAIRMESH_OT_merge_dist_pick(bpy.types.Operator):
             P = session.get_project(session.find_root(context))
             why = tool.merge_dist_why(P) if P is not None else None
             if why:
-                return why                                          # (dimmed: its click says this, tool.merge_dist_why)
+                return TD(why)                                          # (dimmed: its click says this, tool.merge_dist_why)
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     # ---------------- setting it ----------------
 
@@ -65,7 +66,7 @@ class HAIRMESH_OT_merge_dist_pick(bpy.types.Operator):
         root = session.find_root(context); P = session.get_project(root)
         val = f32(d)
         if not val > 0:
-            self.report({'INFO'}, 'Merge distance unchanged: nothing measured')
+            self.report({'INFO'}, R('Merge distance unchanged: nothing measured'))
             return {'CANCELLED'}
         if G.convUnchanged(P, 'mergeDist', val):
             self.report({'INFO'}, f'Merge distance unchanged ({val:.4g})')
@@ -92,7 +93,7 @@ class HAIRMESH_OT_merge_dist_pick(bpy.types.Operator):
         area = _view3d(context)
         region = _region(area)
         if area is None or region is None:
-            self.report({'WARNING'}, 'Open a 3D View to pick the merge distance in')
+            self.report({'WARNING'}, R('Open a 3D View to pick the merge distance in'))
             return {'CANCELLED'}
         self.area_ptr = area.as_pointer()                           # (never the area itself: it may be freed while the modal runs)
         self.pick = MP.Pick()
@@ -186,7 +187,7 @@ def _step(op, context, event):
         return {'PASS_THROUGH'}
     if what == 'cancel':
         op._end(context)
-        op.report({'INFO'}, 'Merge distance: Pick cancelled')
+        op.report({'INFO'}, R('Merge distance: Pick cancelled'))
         return {'CANCELLED'}
     if what == 'away':                                              # (over a panel, a header or another area: no circle)
         if op.mouse is not None:

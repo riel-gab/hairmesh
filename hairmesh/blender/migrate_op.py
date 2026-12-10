@@ -8,6 +8,7 @@ the N panel."""
 import os
 
 import bpy
+from .i18n import T, R
 from bpy.props import StringProperty
 from bpy_extras.io_utils import ImportHelper
 
@@ -88,4 +89,4 @@ class HAIRMESH_OT_migrate_project(bpy.types.Operator, ImportHelper):
 
 def menu_func_import(self, context):
     if owner.visible(context):                                      # File > Import is not filtered by Blender (bl_owner_use_filter = False)
-        self.layout.operator(HAIRMESH_OT_migrate_project.bl_idname, text='HairMesh: Migrate Hair (.hairmesh)')
+        self.layout.operator(HAIRMESH_OT_migrate_project.bl_idname, text=T('HairMesh: Migrate Hair (.hairmesh)'))

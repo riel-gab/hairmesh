@@ -24,6 +24,7 @@ panel notice is the one class registered WITHOUT the owner id (register_unowned)
 would hide it together with them. It shows only while the HairMesh tool is the active one there: a workspace that
 filters HairMesh out on purpose keeps no trace of it in the sidebar."""
 import bpy
+from .i18n import T, R
 
 from . import prefs
 
@@ -121,9 +122,9 @@ class HAIRMESH_PT_hidden(bpy.types.Panel):
         layout = self.layout
         col = layout.column(align=True)                             # (short lines: the sidebar's default width)
         col.alert = True
-        col.label(text='Hidden by Filter Add-ons', icon='ERROR')
+        col.label(text=T('Hidden by Filter Add-ons'), icon='ERROR')
         col = layout.column(align=True)
-        col.label(text="The tool's clicks and keys")
-        col.label(text='do nothing in this workspace.')
+        col.label(text=T("The tool's clicks and keys"))
+        col.label(text=T('do nothing in this workspace.'))
         layout.operator(HAIRMESH_OT_show_in_workspace.bl_idname, icon='CHECKBOX_HLT')
-        layout.label(text='Or pick another tool.')
+        layout.label(text=T('Or pick another tool.'))

@@ -10,6 +10,7 @@ from .js import at, clamp, index_of, js_max, js_min, js_or, js_round, js_str, nu
 from .rowbase import Row, levelH, rowPlane
 from .trace import br as _br, dec as _dec, dec_near
 from .vec3 import V3
+from . import msgid
 
 
 def _sk(a, b):
@@ -102,7 +103,7 @@ def trunkLevels(ctx, L, rows):
     for g in G:
         g['s'] = avg(g['at'])
     # a lone crossing point is no trunk: a loop counts only with another loop of the same lock within 2 steps
-    G = [g for g in G if any(o is not g and o['lock'] == g['lock'] and abs(o['s'] - g['s']) * unit < 2 * hL for o in G)]
+    G = [g for g in G if any(o is not g and o[msgid('lock')] == g[msgid('lock')] and abs(o[msgid('s')] - g[msgid('s')]) * unit < 2 * hL for o in G)]
     if not G:
         return rows
     G.sort(key=lambda g: g['s'])

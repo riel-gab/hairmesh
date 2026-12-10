@@ -4,6 +4,7 @@
 import os
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import BoolProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper
 
@@ -231,7 +232,7 @@ class HAIRMESH_OT_set_head(bpy.types.Operator):
         except Exception:
             off = False
         doc = cls.__doc__ or ''
-        return f'{doc}. {HEAD_APART_WHY}' if off else doc
+        return TD(f'{doc}. {HEAD_APART_WHY}' if off else doc)
 
     @classmethod
     def poll(cls, context):
@@ -242,7 +243,7 @@ class HAIRMESH_OT_set_head(bpy.types.Operator):
         root = session.find_root(context)
         ob = context.active_object
         if session.is_root(ob) or (ob.parent is not None and ob.get('hairmesh_type') in ('curve', 'mesh')):
-            self.report({'ERROR'}, 'Pick the head mesh, not a HairMesh object')
+            self.report({'ERROR'}, R('Pick the head mesh, not a HairMesh object'))
             return {'CANCELLED'}
         try:
             proj = session.get_project(root)
@@ -329,10 +330,10 @@ class HAIRMESH_OT_save_project(bpy.types.Operator):
     def description(cls, context, properties):
         try:
             if not session.save_needed(session.find_root(context)):
-                return SAVE_DONE
+                return TD(SAVE_DONE)
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     def invoke(self, context, event):
         path, _dirty = session.file_state(session.find_root(context))
@@ -348,7 +349,7 @@ class HAIRMESH_OT_save_project(bpy.types.Operator):
         root = session.find_root(context)
         path, _dirty = session.file_state(root)
         if not path:
-            self.report({'ERROR'}, 'This project was never saved to a file: use Save As')
+            self.report({'ERROR'}, R('This project was never saved to a file: use Save As'))
             return {'CANCELLED'}
         if not session.save_needed(root):                           # part 1 of the lot ux7: the button is dimmed then
             self.report({'INFO'}, SAVE_DONE)
@@ -358,10 +359,10 @@ class HAIRMESH_OT_save_project(bpy.types.Operator):
 
 def menu_func_export(self, context):
     if owner.visible(context):                                      # File > Export is not filtered by Blender (bl_owner_use_filter = False)
-        self.layout.operator(HAIRMESH_OT_export_project.bl_idname, text='HairMesh Project (.hairmesh)')
+        self.layout.operator(HAIRMESH_OT_export_project.bl_idname, text=T('HairMesh Project (.hairmesh)'))
 
 
 def menu_func_object(self, context):
     """Object > HairMesh: the actions as a submenu (tool.menu_items: the sub-tools, Convert, the views, Visibility, the D and the Outliner)"""
     self.layout.separator()
-    self.layout.menu('HAIRMESH_MT_menu', text='HairMesh', icon='OUTLINER_OB_EMPTY')
+    self.layout.menu('HAIRMESH_MT_menu', text=T('HairMesh'), icon='OUTLINER_OB_EMPTY')

@@ -22,6 +22,7 @@ live.update (the preview rebuilt inside the same undo step)."""
 from typing import TYPE_CHECKING, Any, Callable
 
 import bpy
+from .i18n import T, R
 from bpy.props import BoolProperty, EnumProperty, IntProperty
 
 from ..core import curves as CM, effects as E, selection as SL, walls as WL, xjunc as XJ
@@ -155,7 +156,7 @@ class HAIRMESH_OT_x_path_walls(bpy.types.Operator):
         root, P, sel = select.current(context)
         cs = select.curves_of(P, sel)
         if len(cs) < 2:
-            self.report({'INFO'}, 'Select two or more curves first')
+            self.report({'INFO'}, R('Select two or more curves first'))
             return {'CANCELLED'}
         CM.rebuild_dirty(P)
         made, msg, pairs = XJ.xPathWalls(P, cs)                     # (the pending meshes: live.update, meshes.py)
@@ -201,12 +202,12 @@ class HAIRMESH_OT_average_curve(bpy.types.Operator):
         root, P, sel = select.current(context)
         cs = select.curves_of(P, sel)
         if len(cs) != 2:
-            self.report({'INFO'}, 'Select exactly two curves first')
+            self.report({'INFO'}, R('Select exactly two curves first'))
             return {'CANCELLED'}
         CM.rebuild_dirty(P)
         c = WL.averageCurve(P, cs[0], cs[1])
         if c is None:
-            self.report({'INFO'}, 'The curves have no samples yet')
+            self.report({'INFO'}, R('The curves have no samples yet'))
             return {'CANCELLED'}
         return _finish(context, root, P, Selection([c.id], []), self.report, 'Average curve created')
 
@@ -278,12 +279,12 @@ class HAIRMESH_OT_select_wall_curves(bpy.types.Operator):
         root, P, sel = select.current(context)
         sf = select.last_wall(P, sel)
         if sf is None:
-            self.report({'INFO'}, 'Select a wall first')
+            self.report({'INFO'}, R('Select a wall first'))
             return {'CANCELLED'}
         ids = [sf.a] if self.which == 'A' else [sf.b] if self.which == 'B' else [sf.a, sf.b]
         ids = [i for i in ids if i in P.items]                      # (deleted)
         if not ids:
-            self.report({'INFO'}, 'The curve is gone')
+            self.report({'INFO'}, R('The curve is gone'))
             return {'CANCELLED'}
         select.store(context.scene.hairmesh, Selection(ids, [])); select.redraw(context)
         return {'FINISHED'}
@@ -330,7 +331,7 @@ class HAIRMESH_OT_select_lock_curves(bpy.types.Operator):
         root, P, sel = select.current(context)
         new, msg = SL.selectLockCurves(P, sel)
         if new is None:
-            self.report({'INFO'}, 'Nothing of a lock is selected')
+            self.report({'INFO'}, R('Nothing of a lock is selected'))
             return {'CANCELLED'}
         select.store(context.scene.hairmesh, new)                  # S.asel = [], S.sel = the lock's curves (10198)
         select.redraw(context)

@@ -9,6 +9,7 @@ step 4.6b: until then the panel's profile is its preset's.
 
 The core: tube.applyModifier / ownProfs / ensureTubeRef / convertTube (4.5) and modifier.py (copy / paste, presets)."""
 import bpy
+from .i18n import R, T, TD
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
 from bpy.types import PropertyGroup
 
@@ -227,7 +228,7 @@ class HAIRMESH_OT_save_profile_preset(bpy.types.Operator):
         if not name:
             return {'CANCELLED'}
         if TB.builtinProfile(name) is not None:
-            self.report({'WARNING'}, 'That name belongs to a built-in preset')   # (6950)
+            self.report({'WARNING'}, R('That name belongs to a built-in preset'))   # (6950)
             return {'CANCELLED'}
         lst = [p for p in prefs.user_profiles(context) if p['name'] != name]
         lst.append({'name': name, 'pts': [list(q) for q in panel_profile(context)]})
@@ -338,7 +339,7 @@ class HAIRMESH_OT_tube_same_profile(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return f'Make this profile the same as the {"start" if properties.k == 1 else "middle"} one'   # (7189)
+        return TD(f'Make this profile the same as the {"start" if properties.k == 1 else "middle"} one')   # (7189)
 
     @classmethod
     def poll(cls, context):
@@ -354,7 +355,7 @@ class HAIRMESH_OT_tube_same_profile(bpy.types.Operator):
         root, P, t = selected_tube(context)
         Pp = TB.ownProfs(t)
         if Pp[self.k] == Pp[self.k - 1]:
-            self.report({'INFO'}, 'The same profile already')
+            self.report({'INFO'}, R('The same profile already'))
             return {'CANCELLED'}
         Pp[self.k][:] = [list(q) for q in Pp[self.k - 1]]; t.dirty = True
         _r, _P, sel = select.current(context)
@@ -418,7 +419,7 @@ class HAIRMESH_OT_set_mod_tab(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return next(t[2] for t in MOD_TABS if t[0] == properties.tab)
+        return TD(next(t[2] for t in MOD_TABS if t[0] == properties.tab))
 
     @classmethod
     def poll(cls, context):

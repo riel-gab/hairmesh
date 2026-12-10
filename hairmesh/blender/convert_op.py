@@ -12,6 +12,7 @@ from its text). In background mode, and from scripts, execute does it in one go.
 import time
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import EnumProperty
 
 from ..core import conversion as CONV
@@ -96,8 +97,8 @@ class HAIRMESH_OT_convert(bpy.types.Operator):
         """part 1 of the lot ux7: why Convert, dimmed, would make nothing"""
         def why(P):
             w = nothing_to_convert(P)
-            return f'Nothing to convert now: {w[0].lower()}{w[1:]}' if w else None
-        return _why_tooltip(context, why, cls.__doc__)
+            return TD(f'Nothing to convert now: {w[0].lower()}{w[1:]}' if w else None)
+        return TD(_why_tooltip(context, why, cls.__doc__))
 
     def _start(self, context):
         """the checks, then the generator of startConversion: (root, P, steps) or None (reported)"""
@@ -187,7 +188,7 @@ class HAIRMESH_OT_convert(bpy.types.Operator):
         if event.type == 'ESC':
             self._end(context)
             session.forget_model(self.root.name)                    # nothing changed: the model as its text holds it
-            self.report({'INFO'}, 'Conversion stopped: nothing changed')
+            self.report({'INFO'}, R('Conversion stopped: nothing changed'))
             return {'CANCELLED'}
         if event.type != 'TIMER':
             return {'RUNNING_MODAL'}                                # (the model is half-made: no other edit meanwhile)
@@ -240,7 +241,7 @@ class HAIRMESH_OT_confirm_conversion(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return _why_tooltip(context, _no_pending, cls.__doc__)
+        return TD(_why_tooltip(context, _no_pending, cls.__doc__))
 
     def execute(self, context):
         root, P = _project(context)
@@ -268,12 +269,12 @@ class HAIRMESH_OT_cancel_conversion(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return _why_tooltip(context, lambda P: None if P is None or P.conv else 'Nothing to cancel: no conversion is pending', cls.__doc__)
+        return TD(_why_tooltip(context, lambda P: None if P is None or P.conv else 'Nothing to cancel: no conversion is pending', cls.__doc__))
 
     def execute(self, context):
         root, P = _project(context)
         if P is None or not P.conv:
-            self.report({'INFO'}, 'Nothing to cancel: no conversion is pending')
+            self.report({'INFO'}, R('Nothing to cancel: no conversion is pending'))
             return {'CANCELLED'}
         n = len(P.conv['entries'])
         CONV.cancelConversion(P)
@@ -315,7 +316,7 @@ class HAIRMESH_OT_conversion_view(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         mode = properties.mode
-        return _why_tooltip(context, lambda P: view_why(P, mode), dict((v[0], v[2]) for v in VIEWS)[mode])
+        return TD(_why_tooltip(context, lambda P: view_why(P, mode), dict((v[0], v[2]) for v in VIEWS)[mode]))
 
     def execute(self, context):
         root, P = _project(context)

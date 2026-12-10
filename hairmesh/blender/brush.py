@@ -31,6 +31,7 @@ import traceback
 from typing import Any
 
 import bpy
+from .i18n import TD
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 from bpy.types import PropertyGroup
 
@@ -391,23 +392,23 @@ class HAIRMESH_OT_brush(bpy.types.Operator):
         if properties.kind == 'RIB':
             name = RIB_NAMES[properties.rib]
             if running('RIB') is not None and props(context).brush_rib_kind == properties.rib:
-                return f'Leave the {name} Brush (Esc does the same)'
+                return TD(f'Leave the {name} Brush (Esc does the same)')
             why = why_off(context, 'RIB', properties.rib)
 
-            return why or f'Paint the {name} weights of the selected flat locks: ' + RIB_HINTS[properties.rib] + '. ' + KEYS_HINT
+            return TD(why or f'Paint the {name} weights of the selected flat locks: ' + RIB_HINTS[properties.rib] + '. ' + KEYS_HINT)
         if properties.kind == 'LOCK':
-            return 'Show the width of the next point of a flat lock at the cursor: [ ] or F set it, Ctrl + right drag too'
+            return TD('Show the width of the next point of a flat lock at the cursor: [ ] or F set it, Ctrl + right drag too')
         if properties.kind == 'ANCHOR':
-            return 'Shape the curves with the Brush: ' + HINTS['ANCHOR'] + '. ' + KEYS_HINT
+            return TD('Shape the curves with the Brush: ' + HINTS['ANCHOR'] + '. ' + KEYS_HINT)
         if properties.kind == 'TIP':
-            return 'Paint with the Density Brush: ' + HINTS['TIP'] + '. With Density modifiers selected only their locks are painted. ' + through_hint(context, 'TIP') + KEYS_HINT
+            return TD('Paint with the Density Brush: ' + HINTS['TIP'] + '. With Density modifiers selected only their locks are painted. ' + through_hint(context, 'TIP') + KEYS_HINT)
         if properties.kind == 'EVEN':
-            return 'Paint with the Even Loops Brush: ' + HINTS['EVEN'] + '. With Even Loops selected only their locks are painted. ' + through_hint(context, 'EVEN') + KEYS_HINT   # (evenBrushControls 10704)
+            return TD('Paint with the Even Loops Brush: ' + HINTS['EVEN'] + '. With Even Loops selected only their locks are painted. ' + through_hint(context, 'EVEN') + KEYS_HINT)   # (evenBrushControls 10704)
         if properties.kind == 'SHELL':
             why = None if running('SHELL') is not None else why_off(context, 'SHELL')
-            return why or 'Paint with the Shell Brush: ' + HINTS['SHELL'] + '. A lock under several proxy shells: the selected one is painted. ' + KEYS_HINT   # (10819)
+            return TD(why or 'Paint with the Shell Brush: ' + HINTS['SHELL'] + '. A lock under several proxy shells: the selected one is painted. ' + KEYS_HINT)   # (10819)
         why = None if running('WEIGHT') is not None else why_off(context, 'WEIGHT', properties.weight)
-        return why or f'Paint the active Extra with the {NAMES[properties.weight]} Brush: ' + HINTS[properties.weight] + '. ' + KEYS_HINT
+        return TD(why or f'Paint the active Extra with the {NAMES[properties.weight]} Brush: ' + HINTS[properties.weight] + '. ' + KEYS_HINT)
 
     @classmethod
     def poll(cls, context):

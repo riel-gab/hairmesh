@@ -29,6 +29,7 @@ import json
 import time
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import BoolProperty, IntProperty, StringProperty
 
 from ..core import conversion, edit, groups as G, outliner as OL, scene as SC
@@ -263,7 +264,7 @@ class HAIRMESH_OT_outliner_reveal(bpy.types.Operator):
         root, P, sel = select.current(context)
         it, ancestors = OL.reveal_targets(P, sel.items, sel.anchors)
         if it is None:
-            self.report({'INFO'}, 'Nothing selected')
+            self.report({'INFO'}, R('Nothing selected'))
             return {'CANCELLED'}
         wm = context.window_manager
         d = _wm_open(wm)
@@ -307,7 +308,7 @@ class HAIRMESH_OT_toggle_visible(bpy.types.Operator):
         root, P, sel = select.current(context)
         if self.item < 0:
             if P.head is None:
-                self.report({'INFO'}, 'No head')
+                self.report({'INFO'}, R('No head'))
                 return {'CANCELLED'}
             P.head.visible = not P.head.visible; name = P.head.name
             head_eye(root, P)
@@ -445,7 +446,7 @@ class HAIRMESH_OT_hide_selected(bpy.types.Operator):
         gone = G.hiddenCrownCurves(P)
         its = [P.items[i] for i in _selected_ids(P, sel) if edit.isVisible(P, P.items[i]) and i not in gone]   # (what shows: its eye, its groups', its crown's)
         if not its:
-            self.report({'INFO'}, 'Nothing to hide: the selection is hidden already')
+            self.report({'INFO'}, R('Nothing to hide: the selection is hidden already'))
             return {'CANCELLED'}
         for it in its:
             it.visible = False
@@ -468,7 +469,7 @@ class HAIRMESH_OT_hide_unselected(bpy.types.Operator):
         root, P, sel = select.current(context)
         its = _unselected(P, _selected_ids(P, sel))
         if not its:
-            self.report({'INFO'}, 'Nothing else to hide')
+            self.report({'INFO'}, R('Nothing else to hide'))
             return {'CANCELLED'}
         for it in its:
             it.visible = False
@@ -558,10 +559,10 @@ class HAIRMESH_OT_cycle_guides_mode(bpy.types.Operator):
             _r, P, _s = select.current(context)
             g = P.items.get(properties.group)
             if g is not None and g.type == 'group' and not modeActs(P, g):
-                return MODE_IDLE.format(name=g.name)
+                return TD(MODE_IDLE.format(name=g.name))
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     def execute(self, context):
         root, P, sel = select.current(context)
@@ -593,7 +594,7 @@ class HAIRMESH_OT_outliner_move(bpy.types.Operator):
     def description(cls, context, properties):
         what = 'Move the selection one row up' if properties.up else 'Move the selection one row down'
         why = move_refusal(context, properties.up)
-        return f'{what} in the HairMesh Outliner, among the items of its group' + ('.' + chr(10) + why if why else '')
+        return TD(f'{what} in the HairMesh Outliner, among the items of its group' + ('.' + chr(10) + why if why else ''))
 
     def execute(self, context):
         root, P, sel = select.current(context)
@@ -633,7 +634,7 @@ class HAIRMESH_OT_outliner_cut(bpy.types.Operator):
         root, P, sel = select.current(context)
         ids = [self.item] if self.item >= 0 and self.item in P.items else [i for i in sel.items if i in P.items]
         if not ids:
-            self.report({'INFO'}, 'Select something first')
+            self.report({'INFO'}, R('Select something first'))
             return {'CANCELLED'}
         _set_wm_ids(context.window_manager, 'hairmesh_clipboard', ids)
         _redraw_all(context)
@@ -658,7 +659,7 @@ class HAIRMESH_OT_outliner_paste(bpy.types.Operator):
         root, P, sel = select.current(context)
         ids = [i for i in clipboard(context) if i in P.items]
         if not ids:
-            self.report({'INFO'}, 'Nothing cut')
+            self.report({'INFO'}, R('Nothing cut'))
             return {'CANCELLED'}
         got = ops_groups.move_into(self, P, ids, self.group, self.with_walls)
         if got is None:
@@ -703,7 +704,7 @@ class HAIRMESH_OT_rename_item(bpy.types.Operator):
                 return {'PASS_THROUGH'}
         root, P, it = self._target(context)
         if it is None:
-            self.report({'INFO'}, 'Select an item first')
+            self.report({'INFO'}, R('Select an item first'))
             return {'CANCELLED'}
         self.name = it.name
         LAST_INVOKE.append(('dialog', it.id))
@@ -712,7 +713,7 @@ class HAIRMESH_OT_rename_item(bpy.types.Operator):
     def execute(self, context):
         root, P, it = self._target(context)
         if it is None:
-            self.report({'INFO'}, 'Select an item first')
+            self.report({'INFO'}, R('Select an item first'))
             return {'CANCELLED'}
         if G.renameItem(P, it, self.name):                          # the outliner's rename (8270): trimmed, empty keeps
             if it.type == 'group':
@@ -1172,7 +1173,7 @@ def draw_outliner(layout, context, units_x=None, width=None):
         if it is not None:                                          # 1d: the name of the selected item, edited in place
             field.prop(hm, 'item_name', text='', icon=OL.item_icon(it))
         elif units_x:                                               # (the pop-up's title; the dock's panel says "Outliner" in its header)
-            field.label(text='HairMesh Outliner', icon='OUTLINER')
+            field.label(text=T('HairMesh Outliner'), icon='OUTLINER')
         else:
             field.label(text='')
     b = b.row(align=True); b.alignment = 'RIGHT'
@@ -1195,7 +1196,7 @@ def draw_outliner(layout, context, units_x=None, width=None):
     b.separator(factor=0.5)
     _bar_op(b, 'hairmesh.delete_selected', 'X', picked).keep_shape = False
     if P is None:
-        layout.label(text='No HairMesh project', icon='INFO')
+        layout.label(text=T('No HairMesh project'), icon='INFO')
         return
     info['units_x'] = units_x or W
     info['row_units'] = W

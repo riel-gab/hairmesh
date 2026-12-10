@@ -32,6 +32,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import bpy
+from .i18n import TD
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty
 from mathutils import Vector
 
@@ -166,7 +167,7 @@ class _Transform:
     @classmethod
     def description(cls, context, properties):
         if not select.has_any(context.scene.hairmesh):
-            return NEED
+            return TD(NEED)
         why = blocked_reason(context)
         if why is None and cls.mode in ('rotate', 'scale'):
             try:                                                    # (lot 1.0.2, issue #1; lot 1.4b, item 4: the tooltip says it too)
@@ -175,7 +176,7 @@ class _Transform:
                     why = still_why(P, select.gizmo_targets(P, sel), cls.mode)
             except Exception:
                 pass
-        return why or cls.__doc__
+        return TD(why or cls.__doc__)
 
     # ---- the modal ----
     def invoke(self, context, event):
@@ -680,7 +681,7 @@ class HAIRMESH_OT_extrude_anchor(_Transform, bpy.types.Operator):
             why = extrude_why(P, sel)
         except Exception:
             why = None
-        return why or cls.__doc__
+        return TD(why or cls.__doc__)
 
     def _grow(self, context, root, P, sel, picks):
         """the new anchors on the ends `picks`, the selection now (in memory: nothing written)"""

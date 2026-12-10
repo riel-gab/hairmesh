@@ -18,6 +18,7 @@ selected curve with a lock; the anchor sliders every selected anchor of every lo
 import math
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 from bpy.types import PropertyGroup
 
@@ -225,15 +226,15 @@ class HAIRMESH_OT_rib_convert(bpy.types.Operator):
     def description(cls, context, properties):
         _r, P, _s, c = _target(context, properties.curve)
         if c is None:
-            return 'Select a flat lock: its curve is the middle line of the ribbon'
+            return TD('Select a flat lock: its curve is the middle line of the ribbon')
         if not E.ribConvertActs(c):
-            return RB.NO_BRANCH if c.ribRings else RB.NO_SHAPE
-        return convert_text(P, c)
+            return TD(RB.NO_BRANCH if c.ribRings else RB.NO_SHAPE)
+        return TD(convert_text(P, c))
 
     def execute(self, context):
         root, P, _sel, c = _target(context, self.curve)
         if c is None:
-            self.report({'INFO'}, 'Select a flat lock')
+            self.report({'INFO'}, R('Select a flat lock'))
             return {'CANCELLED'}
         assert root is not None and P is not None                   # (_target finds a lock only in a model)
         from .pick import model_cam
@@ -271,7 +272,7 @@ class HAIRMESH_OT_rib_plain(bpy.types.Operator):
     def execute(self, context):
         root, P, _sel, c = _target(context, self.curve)
         if c is None:
-            self.report({'INFO'}, 'Select a flat lock')
+            self.report({'INFO'}, R('Select a flat lock'))
             return {'CANCELLED'}
         assert root is not None and P is not None                   # (_target finds a lock only in a model)
         RB.ribPlain(c)
@@ -300,8 +301,8 @@ class HAIRMESH_OT_rib_clear(bpy.types.Operator):
         _r, _P, _s, c = _target(context, properties.curve)
         name = NAMES[KIND_OF[properties.kind]]
         if c is not None and not E.ribClearActs(c, KIND_OF[properties.kind]):
-            return f'Nothing to clear: no {name} weights are painted on {c.name}'
-        return f'Remove the {name} weights painted on the flat lock'
+            return TD(f'Nothing to clear: no {name} weights are painted on {c.name}')
+        return TD(f'Remove the {name} weights painted on the flat lock')
 
     def execute(self, context):
         root, P, _sel, c = _target(context, self.curve)

@@ -20,6 +20,7 @@ that direction is free), the Walls / Lock menu of the curve and wall pies, the a
 import weakref
 
 import bpy
+from .i18n import T, R
 from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, FloatVectorProperty, IntVectorProperty
 from mathutils import Vector
@@ -230,7 +231,7 @@ class HAIRMESH_OT_fill_detect(bpy.types.Operator):
     def execute(self, context):
         root, P, _sel = select.current(context)
         if not all(self.region_size):
-            self.report({'WARNING'}, 'Open the pie over the viewport to detect the outline there')
+            self.report({'WARNING'}, R('Open the pie over the viewport to detect the outline there'))
             return {'CANCELLED'}
         persp, size, point = tuple(self.view_matrix), tuple(self.region_size), tuple(self.point)
         with slow.part('detect the fill outline'):
@@ -297,7 +298,7 @@ class HAIRMESH_OT_fill_outline(bpy.types.Operator):
         clear(context)
         root = bpy.data.objects.get(p['root']) if p is not None else None
         if p is None or root is None or not session.is_root(root):
-            self.report({'WARNING'}, 'Detect the fill outline first: open the pie over the area to fill')
+            self.report({'WARNING'}, R('Detect the fill outline first: open the pie over the area to fill'))
             return {'CANCELLED'}
         P = session.get_project(root)
         if kept is not None and p['pid']() is not P:                # (the plan's curves are another instance's: never fill with them)

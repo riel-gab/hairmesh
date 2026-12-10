@@ -69,6 +69,7 @@ import time
 from contextlib import contextmanager
 
 import bpy
+from .i18n import TD
 import numpy as np
 from bpy.app.handlers import persistent
 
@@ -1563,10 +1564,10 @@ class HAIRMESH_OT_live_rebuild(bpy.types.Operator):
         try:
             P = session.get_project(session.find_root(context))
             if not P.surfaces():
-                return NO_WALLS
+                return TD(NO_WALLS)
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     def execute(self, context):
         root = session.find_root(context)

@@ -8,3 +8,13 @@ the original identifiers and cite their source line (`# port of name (hair-model
 geometry stays in the original coordinate space: Y up, head units. See docs/js-para-python.md for the semantic
 differences the port has to compensate for.
 """
+
+
+def msgid(text):
+    """Mark a user-facing core string for translation collection.
+
+    This stays bpy-free: the registered HairMesh dictionary (translations.py) holds
+    every raw UI string; blender/wording.py translates the marked core text through
+    Blender's pgettext at the interface border. The marker itself is an identity.
+    """
+    return text

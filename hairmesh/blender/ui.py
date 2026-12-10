@@ -5,6 +5,7 @@ HairMesh Outliner, ops_outliner), Selection (the properties of the selection: an
 item — curve, wall, group — as the original's renderProps, 12548; sub-panels Anchors / Curve / Wall / Group), Conversion,
 Project (with the tool switch), Options, Shortcuts. The rows come from the same descriptions as the pop-up (tool.py)."""
 import bpy
+from .i18n import T, R
 
 from . import fit, icons, select, session, tool
 from ..core.hairmesh_io import ProjectFormatError
@@ -41,7 +42,7 @@ class HAIRMESH_PT_selection(bpy.types.Panel):
         layout = self.layout
         root, P, sel = select.current(context)
         if P is None:
-            layout.label(text='Project text unreadable', icon='ERROR')
+            layout.label(text=T('Project text unreadable'), icon='ERROR')
             return
         anchors = select.anchors_of(P, sel)
         it = select.last_item(P, sel)
@@ -96,7 +97,7 @@ class HAIRMESH_PT_anchors(bpy.types.Panel):
         root, P, sel = select.current(context)
         anchors = select.anchors_of(P, sel) if P is not None else []
         if not anchors:
-            layout.label(text='The selected anchors are gone', icon='INFO')
+            layout.label(text=T('The selected anchors are gone'), icon='INFO')
             return
         _rows(layout, context, tool.anchor_rows(context, P, anchors))   # the same sheet as the HairMesh Menu (part 2 of the lot of 16/10/2026)
 
@@ -128,7 +129,7 @@ class HAIRMESH_PT_curve(bpy.types.Panel):
         root, P, sel = select.current(context)
         cs = select.curves_of(P, sel) if P is not None else []
         if not cs:
-            layout.label(text='The selected curves are gone', icon='INFO')
+            layout.label(text=T('The selected curves are gone'), icon='INFO')
             return
         _rows(layout, context, tool.curve_rows(context, P, cs, room(context)))    # the same sheet as the HairMesh Menu
 
@@ -150,7 +151,7 @@ class HAIRMESH_PT_wall(bpy.types.Panel):
         root, P, sel = select.current(context)
         sf = select.last_wall(P, sel) if P is not None else None
         if sf is None:
-            layout.label(text='The selected wall is gone', icon='INFO')
+            layout.label(text=T('The selected wall is gone'), icon='INFO')
             return
         _rows(layout, context, tool.wall_rows(context, P, sf, room(context)))     # the same sheet as the HairMesh Menu
 
@@ -172,7 +173,7 @@ class HAIRMESH_PT_group(bpy.types.Panel):
         layout = self.layout
         root, P, sel = select.current(context)
         if P is None:
-            layout.label(text='Project text unreadable', icon='ERROR')
+            layout.label(text=T('Project text unreadable'), icon='ERROR')
             return
         rows, title = tool.group_rows(context, P, room(context))
         _rows(layout, context, rows)
@@ -195,7 +196,7 @@ class HAIRMESH_PT_conversion(bpy.types.Panel):
         layout = self.layout
         root, P, sel = select.current(context)
         if P is None:
-            layout.label(text='Project text unreadable', icon='ERROR')
+            layout.label(text=T('Project text unreadable'), icon='ERROR')
             return
         _rows(layout, context, tool.conversion_rows(context, P, room(context, sub=False)), sub=False)
 
@@ -218,7 +219,7 @@ class HAIRMESH_PT_project(bpy.types.Panel):
         active = tool.is_active(context)
         row = layout.row()
         row.alignment = 'LEFT'                                      # (G12: the switch at the width of its text, the D's icon beside it)
-        row.operator('hairmesh.toggle_tool', text='Tool: on' if active else 'Tool: off', icon='TOOL_SETTINGS', depress=active)
+        row.operator('hairmesh.toggle_tool', text=T('Tool: on' if active else 'Tool: off'), icon='TOOL_SETTINGS', depress=active)
         row.popover(panel=tool.POPUP_ID, text='', **icons.icon_kw(tool.LOGO))   # the HairMesh Menu pop-up (D)
         if root is None:
             n = len(session.roots_in(context.scene))
@@ -237,7 +238,7 @@ class HAIRMESH_PT_project(bpy.types.Panel):
         name = tool.subtool_name(hm)
         if len(SUBTOOLS) * fit.ICON + fit.label_need(name, False) > room(context, sub=False):
             row = col.row()                                         # (a narrow sidebar: the name under the icons, never cut)
-        row.label(text=name)
+        row.label(text=T(name))
         try:
             P = session.get_project(root)
         except (ValueError, ProjectFormatError) as e:

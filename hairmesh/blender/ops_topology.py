@@ -12,6 +12,7 @@ sheets' controls on the WindowManager are views on the selected item, its rebuil
 from typing import TYPE_CHECKING
 
 import bpy
+from .i18n import TD
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty
 from bpy.types import PropertyGroup
 
@@ -607,7 +608,7 @@ class HAIRMESH_OT_set_topo_tab(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return next((t[2] for t in TOPO_TABS if t[0] == properties.tab), cls.__doc__)
+        return TD(next((t[2] for t in TOPO_TABS if t[0] == properties.tab), cls.__doc__))
 
     @classmethod
     def poll(cls, context):

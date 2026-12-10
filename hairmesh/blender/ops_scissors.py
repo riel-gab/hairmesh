@@ -19,6 +19,7 @@ import json
 from math import hypot
 
 import bpy
+from .i18n import R, T, TD
 from bpy.app.handlers import persistent
 from bpy.props import EnumProperty, FloatVectorProperty, IntProperty, IntVectorProperty, StringProperty
 from mathutils import Matrix, Vector
@@ -654,7 +655,7 @@ class HAIRMESH_OT_wall_cut_apply(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         why = not_ready(cut_of(context)) if not properties.spec else None
-        return f'{cls.__doc__}. Now: {why}' if why else cls.__doc__
+        return TD(f'{cls.__doc__}. Now: {why}' if why else cls.__doc__)
 
     def execute(self, context):
         root, P, _sel = select.current(context)
@@ -684,7 +685,7 @@ class HAIRMESH_OT_wall_cut_remove(bpy.types.Operator):
     def execute(self, context):
         cut = cut_of(context)
         if cut is None or not cut.start or cut.end:
-            self.report({'INFO'}, 'Only while the cut is being placed (after its start, before its end)')
+            self.report({'INFO'}, R('Only while the cut is being placed (after its start, before its end)'))
             return {'CANCELLED'}
         SC.removeLast(cut)
         view_cut(session.find_root(context), cutting['P'], cut)

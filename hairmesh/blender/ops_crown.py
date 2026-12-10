@@ -17,6 +17,7 @@ D4.8) and on every move of a drag (live.schedule). Every operator has a form tha
 from math import hypot
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import EnumProperty, FloatVectorProperty, IntProperty
 from bpy.types import PropertyGroup
 
@@ -185,7 +186,7 @@ class HAIRMESH_OT_crown_add_curve(bpy.types.Operator):
         CM.rebuild_dirty(P)
         c, msg = CT.addCrownCurve(P, sel, k)
         if c is None:
-            self.report({'INFO'}, 'The crown needs two crown curves at least')
+            self.report({'INFO'}, R('The crown needs two crown curves at least'))
             return {'CANCELLED'}
         from ..core.crown import symOn
         if symOn(k):                                                # (lot 1.1.2, item 3: the new curve is not mirrored)
@@ -208,7 +209,7 @@ class HAIRMESH_OT_crown_select(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return {'PART': 'Select the parting line', 'LOW': 'Select the lower connector', 'CURVES': 'Select the crown curves'}[properties.what]
+        return TD({'PART': 'Select the parting line', 'LOW': 'Select the lower connector', 'CURVES': 'Select the crown curves'}[properties.what])
 
     def execute(self, context):
         _root, P, sel = select.current(context)
@@ -257,9 +258,9 @@ class HAIRMESH_OT_crown_sym_ask(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.again:
-            return 'Copy one half onto the other again (e.g. after adding crown curves on one side)'
-        return ("Mirror one half of the crown onto the other across the head's center (X); then moving an anchor on either side "
-                "moves its pair, the parting line stays in the middle. On already: symmetry off")
+            return TD('Copy one half onto the other again (e.g. after adding crown curves on one side)')
+        return (TD("Mirror one half of the crown onto the other across the head's center (X); then moving an anchor on either side "
+                "moves its pair, the parting line stays in the middle. On already: symmetry off"))
 
     def invoke(self, context, event):
         _root, P, sel = select.current(context)
@@ -273,7 +274,7 @@ class HAIRMESH_OT_crown_sym_ask(bpy.types.Operator):
         root, P, sel = select.current(context)
         k = selected_crown(P, sel)
         if self.again or not (k.p.get('sym') and k.p['sym'].get('on')):
-            self.report({'INFO'}, 'Pick a side in the pie (Symmetric opens it)')
+            self.report({'INFO'}, R('Pick a side in the pie (Symmetric opens it)'))
             return {'CANCELLED'}
         return finish(context, root, P, sel, self.report, CT.crownSymOff(P, k), touch=[])
 
@@ -285,8 +286,8 @@ class HAIRMESH_MT_crown_sym(bpy.types.Menu):
 
     def draw(self, context):
         pie = self.layout.menu_pie()
-        op = pie.operator('hairmesh.crown_symmetric', text='Left (+X) → Right (−X)', icon='MOD_MIRROR'); op.master = 1   # (crowntool.SIDE_PIE: the notice of Apply Symmetry quotes it)
-        op = pie.operator('hairmesh.crown_symmetric', text='Right (−X) → Left (+X)', icon='MOD_MIRROR'); op.master = -1
+        op = pie.operator('hairmesh.crown_symmetric', text=T('Left (+X) → Right (−X)'), icon='MOD_MIRROR'); op.master = 1   # (crowntool.SIDE_PIE: the notice of Apply Symmetry quotes it)
+        op = pie.operator('hairmesh.crown_symmetric', text=T('Right (−X) → Left (+X)'), icon='MOD_MIRROR'); op.master = -1
 
 
 # ---------------- attached ends (attach.attachTip, detachFromConnector) ----------------
@@ -336,7 +337,7 @@ class HAIRMESH_OT_crown_detach(bpy.types.Operator):
         aid = self.anchor if self.anchor >= 0 else (sel.anchors[len(sel.anchors) - 1] if sel.anchors else None)
         a = P.anchors.get(aid) if aid is not None else None
         if a is None:
-            self.report({'INFO'}, 'Select an attached end or an anchor on a connector first')
+            self.report({'INFO'}, R('Select an attached end or an anchor on a connector first'))
             return {'CANCELLED'}
         CM.rebuild_dirty(P)
         before = [c.id for c in edit.curvesWith(P, a)]

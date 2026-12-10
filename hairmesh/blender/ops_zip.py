@@ -13,6 +13,7 @@ a side with fewer than 2 dimmed), then the target (The Averaged Position, then t
 curves told apart by its group as the original does). The coloured preview the original shows while the pointer is on
 an item (zipShow) is not drawn: a Blender menu tells nobody which item the pointer is on (features-adicionadas)."""
 import bpy
+from .i18n import T, R
 from bpy.props import EnumProperty, IntProperty
 
 from ..core import zip as Z
@@ -94,7 +95,7 @@ class HAIRMESH_OT_zip_curves(bpy.types.Operator):
         root, P, sel = select.current(context)
         a = _anchor(P, sel, self.anchor)
         if a is None:
-            self.report({'INFO'}, 'Select an anchor shared by two or more curves')
+            self.report({'INFO'}, R('Select an anchor shared by two or more curves'))
             return {'CANCELLED'}
         target = P.items.get(self.target) if self.target >= 0 else None
         if self.target >= 0 and (target is None or target.type != 'curve'):
