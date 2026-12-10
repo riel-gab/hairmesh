@@ -31,6 +31,7 @@ the Blender axis they show as."""
 import math
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import BoolProperty, BoolVectorProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty
 from mathutils import Matrix, Vector
 
@@ -677,7 +678,7 @@ class HAIRMESH_OT_gizmo_drag(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return blocked_reason(context) or cls.__doc__
+        return TD(blocked_reason(context) or cls.__doc__)
 
     # ---- the drag (a handle of the gizmo) ----
     def invoke(self, context, event):
@@ -964,7 +965,7 @@ def _mode_operator(key, label, letter):
         @classmethod
         def description(cls, context, properties):
             why = mode_why(context, cls.mode)
-            return f'{cls.bl_description}. Now: {why}' if why else cls.bl_description
+            return TD(f'{cls.bl_description}. Now: {why}' if why else cls.bl_description)
 
         def execute(self, context):
             hm = context.scene.hairmesh
@@ -1002,7 +1003,7 @@ class HAIRMESH_OT_gizmo_space(bpy.types.Operator):
     def description(cls, context, properties):
         """(item 8 of the lot after 4.8: the button is an icon — the tooltip says which axes are on)"""
         on = 'Local' if context.scene.hairmesh.gizmo_space == 'LOCAL' else 'World'
-        return f'{on} Axes (a click: {"World" if on == "Local" else "Local"}). {cls.__doc__}'
+        return TD(f'{on} Axes (a click: {"World" if on == "Local" else "Local"}). {cls.__doc__}')
 
     def execute(self, context):
         hm = context.scene.hairmesh
@@ -1047,13 +1048,13 @@ class HAIRMESH_OT_duplicate(bpy.types.Operator):
     def description(cls, context, properties):
         hm = context.scene.hairmesh
         if (hm.sel_anchors or '[]') == '[]' and (hm.sel_curves or '[]') == '[]':
-            return 'Nothing to duplicate: select curves, walls or a group (the HairMesh Outliner, O), or anchors'
-        return cls.__doc__
+            return TD('Nothing to duplicate: select curves, walls or a group (the HairMesh Outliner, O), or anchors')
+        return TD(cls.__doc__)
 
     def execute(self, context):
         root, P, sel = select.current(context)
         if P is None:
-            self.report({'INFO'}, 'No HairMesh project in this scene')
+            self.report({'INFO'}, R('No HairMesh project in this scene'))
             return {'CANCELLED'}
         made, items, anchors = DUP.duplicateSelection(P, sel.items, sel.anchors)
         msg = DUP.duplicateMessage(made)

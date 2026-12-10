@@ -4,6 +4,7 @@
 wm.keyconfigs.user, drawn with rna_keymap_ui like HardOps does), two switches to turn them off, and a button back to
 the defaults, and Enable Updates (blender/updates.py)."""
 import bpy
+from .i18n import T, R
 from bpy.props import BoolProperty, EnumProperty, FloatVectorProperty, StringProperty
 from bpy.types import AddonPreferences
 
@@ -53,7 +54,7 @@ class HAIRMESH_OT_keymap_restore(bpy.types.Operator):
             self.report({'WARNING'}, 'Could not bring back: ' + ', '.join(f'{idname} ({keymaps.event_label(ev)})' for idname, ev, _p in missing)
                         + '. Preferences > Keymap > 3D View > Restore puts the whole keymap back')
         else:
-            self.report({'INFO'}, 'HairMesh shortcuts restored')
+            self.report({'INFO'}, R('HairMesh shortcuts restored'))
         return {'FINISHED'}
 
 
@@ -185,12 +186,12 @@ def draw_preferences(p, layout, context):
     col.prop(p, 'outliner_open_on_select')
     row = col.row()
     row.alignment = 'LEFT'                                          # (the name, then Auto / Show at the width of their texts: expanded, they took the whole page)
-    row.label(text='Curves of New Groups:')
+    row.label(text=T('Curves of New Groups:'))
     modes = row.row(align=True)
     modes.ui_units_x = MODES_UNITS                                  # (in a row that sizes by content an expanded enum still takes ten units a button)
     modes.prop(p, 'new_group_guides', expand=True)
     box = layout.box()
-    title_row(box, 'Selection Colors', 'RESTRICT_SELECT_OFF').operator(HAIRMESH_OT_selection_colors_reset.bl_idname, text='Reset to Defaults', icon='LOOP_BACK')
+    title_row(box, 'Selection Colors', 'RESTRICT_SELECT_OFF').operator(HAIRMESH_OT_selection_colors_reset.bl_idname, text=T('Reset to Defaults'), icon='LOOP_BACK')
     row = box.row()
     row.alignment = 'LEFT'
     for k in SEL_COLOR_PROPS:
@@ -199,7 +200,7 @@ def draw_preferences(p, layout, context):
 
 
 def draw_credit(layout):
-    title_row(layout.box(), CREDIT, 'INFO').operator('wm.url_open', text='catarackta.netlify.app', icon='URL').url = CREDIT_URL
+    title_row(layout.box(), CREDIT, 'INFO').operator('wm.url_open', text=T('catarackta.netlify.app'), icon='URL').url = CREDIT_URL
 
 
 def draw_shortcuts(layout, context):
@@ -207,9 +208,9 @@ def draw_shortcuts(layout, context):
     rna_keymap_ui.draw_kmi row per item, plus the Restore Defaults button."""
     import rna_keymap_ui
     box = layout.box()
-    title_row(box, 'Shortcuts', 'KEYINGSET').operator(HAIRMESH_OT_keymap_restore.bl_idname, text='Restore Defaults', icon='LOOP_BACK')
-    box.label(text='Edit them here or in Preferences > Keymap; changes are saved with the preferences.')
-    box.label(text='The tool keys apply only while the HairMesh tool is active.')
+    title_row(box, 'Shortcuts', 'KEYINGSET').operator(HAIRMESH_OT_keymap_restore.bl_idname, text=T('Restore Defaults'), icon='LOOP_BACK')
+    box.label(text=T('Edit them here or in Preferences > Keymap; changes are saved with the preferences.'))
+    box.label(text=T('The tool keys apply only while the HairMesh tool is active.'))
     kc = context.window_manager.keyconfigs.user
     last_km = None
     for km, kmi, (km_name, idname, event, props) in keymaps.user_items(kc):

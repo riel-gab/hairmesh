@@ -12,6 +12,7 @@ X. Nothing reorders it: the order changes nothing but two Curls with different T
 pass, 6527-6547), and the original has no way to change it. The drag & drop onto "Affects only" (7056-7080) is the "+"
 menu of the Mask's list."""
 import bpy
+from .i18n import R, T, TD
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty
 from bpy.types import PropertyGroup
 
@@ -141,7 +142,7 @@ class HAIRMESH_OT_add_extra(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         n, t = next((n, t) for k, _w, n, _i, t in KINDS if k == properties.kind)
-        return f'Add {n}: {t[len(n) + 2:] if t.startswith(n + ": ") else t}'   # (the name first, once: the Extra tab's buttons are icons, item 8)
+        return TD(f'Add {n}: {t[len(n) + 2:] if t.startswith(n + ": ") else t}')   # (the name first, once: the Extra tab's buttons are icons, item 8)
 
     @classmethod
     def poll(cls, context):
@@ -209,7 +210,7 @@ class HAIRMESH_OT_delete_extra(bpy.types.Operator):
     def description(cls, context, properties):
         _r, P, _s = select.current(context)
         x = P.items.get(properties.item) if P is not None else None
-        return f'Delete {x.name} and nothing else' if x is not None else cls.__doc__
+        return TD(f'Delete {x.name} and nothing else' if x is not None else cls.__doc__)
 
     @classmethod
     def poll(cls, context):
@@ -241,8 +242,8 @@ class HAIRMESH_OT_extra_mask_op(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return {'CLEAR': 'Clear: every weight to 0 (the extra does nothing until painted again)', 'FILL': 'Fill: every weight to 100% (masked all along)',
-                'INVERT': 'Invert: every weight w becomes 100% - w'}[properties.op]
+        return TD({'CLEAR': 'Clear: every weight to 0 (the extra does nothing until painted again)', 'FILL': 'Fill: every weight to 100% (masked all along)',
+                'INVERT': 'Invert: every weight w becomes 100% - w'}[properties.op])
 
     @classmethod
     def poll(cls, context):
@@ -257,7 +258,7 @@ class HAIRMESH_OT_extra_mask_op(bpy.types.Operator):
     def execute(self, context):
         root, P, x = selected_xmod(context)
         if not TB.maskOp(P, x, self.op.lower()):
-            self.report({'INFO'}, 'Only a Mask has Fill and Invert')
+            self.report({'INFO'}, R('Only a Mask has Fill and Invert'))
             return {'CANCELLED'}
         _r, _P, sel = select.current(context)
         return select.finish(context, root, P, sel, self.report, None)
@@ -281,7 +282,7 @@ class HAIRMESH_OT_mask_only(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return 'Take it out of the list' if properties.remove else 'Add it to the list: the mask then works on the listed extras only'   # (7062, 7068)
+        return TD('Take it out of the list' if properties.remove else 'Add it to the list: the mask then works on the listed extras only')   # (7062, 7068)
 
     @classmethod
     def poll(cls, context):
@@ -317,7 +318,7 @@ class HAIRMESH_MT_mask_only(bpy.types.Menu):
         _r, P, x = selected_xmod(context)
         cs = _candidates(P, x) if x is not None else []
         if not cs:
-            self.layout.label(text='No other extra on this modifier', icon='INFO')
+            self.layout.label(text=T('No other extra on this modifier'), icon='INFO')
         for y in cs:
             op = self.layout.operator(HAIRMESH_OT_mask_only.bl_idname, text=y.name, icon=ICON.get(y.kind, 'MODIFIER'))
             op.extra = y.id

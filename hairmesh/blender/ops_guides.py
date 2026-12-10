@@ -24,6 +24,7 @@ import json
 from math import hypot
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import EnumProperty, FloatProperty, FloatVectorProperty, IntProperty, IntVectorProperty, StringProperty, BoolProperty
 from bpy.types import PropertyGroup
 
@@ -471,7 +472,7 @@ class HAIRMESH_OT_guide_pencil_finish(bpy.types.Operator):
 
     def execute(self, context):
         if pencil is None:
-            self.report({'INFO'}, 'No pencil loop is being drawn')
+            self.report({'INFO'}, R('No pencil loop is being drawn'))
             return {'CANCELLED'}
         return finish_pencil(context, self.report)
 
@@ -701,7 +702,7 @@ class HAIRMESH_OT_guide_excl(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return 'Take this group off the list' if properties.remove else 'Add this group to the list'
+        return TD('Take this group off the list' if properties.remove else 'Add this group to the list')
 
     def execute(self, context):
         root, P, g = _guide()
@@ -727,7 +728,7 @@ class HAIRMESH_MT_guide_excl(bpy.types.Menu):
         lay = self.layout
         cand = GT.exclusionCandidates(P, g) if g is not None else []
         if not cand:
-            lay.label(text='No other group crosses it', icon='INFO')
+            lay.label(text=T('No other group crosses it'), icon='INFO')
             return
         for it, depth in cand:
             op = lay.operator('hairmesh.guide_excl', text='    ' * depth + it.name, icon='OUTLINER_COLLECTION')

@@ -31,10 +31,11 @@ from .js import index_of, js_div, js_max, js_or, js_round
 from .rows import buildRowTables, surfaceComponents
 from .surfaces import surfaceData
 from .walls import sharedRun
+from . import msgid
 
 # the toasts of unionSelectedLocks (4540, 3246, 3249)
-UNION_NONE_SEL = 'Select walls (or curves) of two locks that run into each other'
-UNION_NO_OVERLAP = 'No overlapping locks found: their facing walls must share curves or run into each other'
+UNION_NONE_SEL = msgid('Select walls (or curves) of two locks that run into each other')
+UNION_NO_OVERLAP = msgid('No overlapping locks found: their facing walls must share curves or run into each other')
 
 
 def unionMessage(nY, nX, nWeld):

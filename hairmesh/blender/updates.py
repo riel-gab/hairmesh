@@ -17,6 +17,7 @@ import os
 import tomllib
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import StringProperty
 
 INDEX_URL = 'https://riel-gab.github.io/hairmesh/extensions/index.json'
@@ -191,7 +192,7 @@ class HAIRMESH_OT_enable_updates(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         first = 'Turn on Allow Online Access in Preferences > System first: the updates come from the network' if not online() else cls.__doc__
-        return f'{first}.\n{REMOVE_HINT}'
+        return TD(f'{first}.\n{REMOVE_HINT}')
 
     def execute(self, context):
         if not online():
@@ -221,10 +222,10 @@ def draw(layout, context, title_row):
     box = layout.box()
     right = title_row(box, 'Updates', 'URL')
     if is_on(context):
-        right.label(text='Repository Added', icon='CHECKMARK')
+        right.label(text=T('Repository Added'), icon='CHECKMARK')
     else:
         right.active = online()                                     # (dimmed offline; the click says where to turn it on)
-        right.operator(HAIRMESH_OT_enable_updates.bl_idname, text='Enable Updates', icon='IMPORT')
+        right.operator(HAIRMESH_OT_enable_updates.bl_idname, text=T('Enable Updates'), icon='IMPORT')
     news = available(context)
     if news is None:
         return
@@ -233,11 +234,11 @@ def draw(layout, context, title_row):
     row.label(text=f'HairMesh {version} Is Available', icon='INFO')
     right = row.row()
     right.alignment = 'RIGHT'
-    op = right.operator('wm.context_set_enum', text='Get Extensions', icon='PREFERENCES')
+    op = right.operator('wm.context_set_enum', text=T('Get Extensions'), icon='PREFERENCES')
     op.data_path = 'preferences.active_section'
     op.value = 'EXTENSIONS'
     if not in_place:
-        box.label(text='Installed From Disk: Uninstall It, Then Install It From the HairMesh Repository', icon='BLANK1')
+        box.label(text=T('Installed From Disk: Uninstall It, Then Install It From the HairMesh Repository'), icon='BLANK1')
 
 
 _CLASSES = (HAIRMESH_OT_enable_updates,)

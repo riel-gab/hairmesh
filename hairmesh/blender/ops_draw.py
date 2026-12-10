@@ -18,6 +18,7 @@ import time
 from types import SimpleNamespace
 
 import bpy
+from .i18n import T, R
 from bpy.props import IntProperty, StringProperty
 from mathutils import Vector
 
@@ -286,7 +287,7 @@ class HAIRMESH_OT_draw_curve(bpy.types.Operator):
         if context.area is not None:
             context.area.tag_redraw()
         if c is None:
-            self.report({'INFO'}, 'A curve needs at least 2 points')
+            self.report({'INFO'}, R('A curve needs at least 2 points'))
             if getattr(self, 'mode', None) == 'LOCK':
                 session.forget_model(self.root.name)                # (a lock's first click may have placed its root: the text holds the state before)
             return {'CANCELLED'}
@@ -400,7 +401,7 @@ class HAIRMESH_OT_draw_curve(bpy.types.Operator):
             errorlog.record('draw: the Freehand stroke made a curve')
             if self.root is not None:
                 session.forget_model(self.root.name)               # (the model as its text holds it: no curve, no join)
-            self.report({'ERROR'}, 'The stroke made no curve (an error, logged)')
+            self.report({'ERROR'}, R('The stroke made no curve (an error, logged)'))
             return {'CANCELLED'}
 
     def _stroke_made(self, context, pts, normals, hm, t0):
@@ -425,7 +426,7 @@ class HAIRMESH_OT_draw_curve(bpy.types.Operator):
     # ---- non-modal (tests, scripts): the points are given in the model's space ----
     def execute(self, context):
         if not self.points_json and not self.stroke_json:
-            self.report({'ERROR'}, 'Draw in the 3D View with the Draw sub-tool, or pass points_json')
+            self.report({'ERROR'}, R('Draw in the 3D View with the Draw sub-tool, or pass points_json'))
             return {'CANCELLED'}
         self.root = session.find_root(context)
         self.P = session.get_project(self.root)
@@ -456,7 +457,7 @@ class HAIRMESH_OT_draw_curve(bpy.types.Operator):
                 self.report({'INFO'}, self.state.msg); self.state.msg = None
         c = edit.finishDrawing(self.P, self.state)
         if c is None:
-            self.report({'INFO'}, 'A curve needs at least 2 points')
+            self.report({'INFO'}, R('A curve needs at least 2 points'))
             if lock is not None:
                 session.forget_model(self.root.name)
             return {'CANCELLED'}

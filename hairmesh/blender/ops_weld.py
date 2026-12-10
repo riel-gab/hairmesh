@@ -23,6 +23,7 @@ Every operator has a form that needs no viewport (ids as properties, else the se
 session.save_project (one undo step) and live.update. Move / Rotate / Scale of the original's pie are the gizmos
 of D11 (step 3.8); "Detach from the connector" is the crown's (phase 4)."""
 import bpy
+from .i18n import T, R
 from bpy.props import BoolProperty, EnumProperty, IntProperty
 
 from ..core import curves as CM, edit, effects as E, weld as W
@@ -125,7 +126,7 @@ class HAIRMESH_OT_weld(bpy.types.Operator):
         root, P, sel = select.current(context)
         a = P.anchors.get(self.a); b = P.anchors.get(self.b)
         if a is None or b is None or a is b:
-            self.report({'ERROR'}, 'Pass two different anchor ids (a, b)')
+            self.report({'ERROR'}, R('Pass two different anchor ids (a, b)'))
             return {'CANCELLED'}
         pending = None
         CM.rebuild_dirty(P)                                         # the arcs a frame would have made (extendYBranches, joinCurves read them)
@@ -137,7 +138,7 @@ class HAIRMESH_OT_weld(bpy.types.Operator):
         elif self.mode == 'REVERSE':
             choice = W.weld_choice(P, a, b)
             if choice[0] != 'startEnd':
-                self.report({'ERROR'}, 'Not a start-meets-end pair: use the plain weld')
+                self.report({'ERROR'}, R('Not a start-meets-end pair: use the plain weld'))
                 return {'CANCELLED'}
             ext = W.reverseThenWeld(P, a, b, choice[1], choice[2])
         else:
@@ -165,12 +166,12 @@ class HAIRMESH_OT_unweld_anchor(bpy.types.Operator):
         root, P, sel = select.current(context)
         a = _anchor(P, sel, self.anchor)
         if a is None:
-            self.report({'ERROR'}, 'Select an anchor, or pass its id')
+            self.report({'ERROR'}, R('Select an anchor, or pass its id'))
             return {'CANCELLED'}
         items = [self.curve] if self.curve >= 0 else sel.items
         kept = W.unweldAnchor(P, a, items)
         if kept is None:
-            self.report({'INFO'}, 'Nothing to unweld: the anchor must be shared, and the curve to come apart selected (Ctrl + click it)')
+            self.report({'INFO'}, R('Nothing to unweld: the anchor must be shared, and the curve to come apart selected (Ctrl + click it)'))
             return {'CANCELLED'}
         msg = f'Anchor unwelded from {kept[0].name if len(kept) == 1 else f"{len(kept)} curves"}'
         return _finish(context, root, P, None, self.report, msg)
@@ -192,12 +193,12 @@ class HAIRMESH_OT_split_at_anchor(bpy.types.Operator):
         root, P, sel = select.current(context)
         a = _anchor(P, sel, self.anchor)
         if a is None:
-            self.report({'ERROR'}, 'Select an anchor, or pass its id')
+            self.report({'ERROR'}, R('Select an anchor, or pass its id'))
             return {'CANCELLED'}
         CM.rebuild_dirty(P)
         out = W.splitAtAnchor(P, a)
         if not out:
-            self.report({'INFO'}, 'No curve runs through this anchor')
+            self.report({'INFO'}, R('No curve runs through this anchor'))
             return {'CANCELLED'}
         return _finish(context, root, P, Selection(out, []), self.report, f'Split into {len(out)} curves')
 
@@ -224,7 +225,7 @@ class HAIRMESH_OT_curve_between(bpy.types.Operator):
         else:
             a = b = None
         if a is None or b is None or a is b:
-            self.report({'ERROR'}, 'Select exactly two anchors (or pass a and b)')
+            self.report({'ERROR'}, R('Select exactly two anchors (or pass a and b)'))
             return {'CANCELLED'}
         CM.rebuild_dirty(P)
         r = W.curveBetween(P, a, b, target_group=target_group(context, P), head_visible=head_visible(root))
@@ -252,7 +253,7 @@ class HAIRMESH_OT_curve_through(bpy.types.Operator):
         CM.rebuild_dirty(P)
         c = W.curveThroughAnchors(P, anchors) if anchors else None
         if c is None:
-            self.report({'INFO'}, 'Pick at least two anchors in different places')
+            self.report({'INFO'}, R('Pick at least two anchors in different places'))
             return {'CANCELLED'}
         return _finish(context, root, P, Selection([c.id], []), self.report, f'{c.name}: a new curve through {len(c.anchors)} anchors (not joined to anything)')
 
@@ -274,7 +275,7 @@ class HAIRMESH_OT_rotate_junction(bpy.types.Operator):
         root, P, sel = select.current(context)
         a = _anchor(P, sel, self.anchor)
         if a is None:
-            self.report({'ERROR'}, 'Select an anchor, or pass its id')
+            self.report({'ERROR'}, R('Select an anchor, or pass its id'))
             return {'CANCELLED'}
         choices = [c for c in W.junctionChoices(P, a) if c[1] is not None]
         if self.choice < 0:
@@ -309,7 +310,7 @@ class HAIRMESH_OT_optimize_anchors(bpy.types.Operator):
         else:
             cs = select.curves_of(P, sel); only = None
         if not cs:
-            self.report({'INFO'}, 'Select curves (or anchors, with Only the Selected Anchors) first')
+            self.report({'INFO'}, R('Select curves (or anchors, with Only the Selected Anchors) first'))
             return {'CANCELLED'}
         CM.rebuild_dirty(P)
         n = W.optimizeAnchors(P, cs, only)
@@ -331,11 +332,11 @@ class HAIRMESH_OT_merge_coincident(bpy.types.Operator):
         root, P, sel = select.current(context)
         cs = select.curves_of(P, sel)
         if len(cs) < 2:
-            self.report({'INFO'}, 'Select two or more curves first')
+            self.report({'INFO'}, R('Select two or more curves first'))
             return {'CANCELLED'}
         n = W.mergeCoincident(P, cs, P.S.scale * 1e-3)
         if not n:
-            self.report({'INFO'}, 'No anchors at identical places')
+            self.report({'INFO'}, R('No anchors at identical places'))
             return {'CANCELLED'}
         return _finish(context, root, P, Selection(sel.items, []), self.report, f'Merged {n} anchor{"s" if n > 1 else ""}')
 
@@ -449,7 +450,7 @@ class _ItemsMenu(bpy.types.Menu):
         hm = context.scene.hairmesh
         items = self.items(context)
         if not items:
-            self.layout.label(text='Nothing for this selection', icon='INFO')
+            self.layout.label(text=T('Nothing for this selection'), icon='INFO')
         for item in items:
             draw_item(self.layout, hm, item)
 

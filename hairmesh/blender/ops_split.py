@@ -21,6 +21,7 @@ import time
 import traceback
 
 import bpy
+from .i18n import T, R
 from bpy.props import FloatVectorProperty, IntProperty, IntVectorProperty
 from mathutils import Matrix, Vector
 
@@ -163,7 +164,7 @@ class HAIRMESH_OT_split_ends(bpy.types.Operator):
             view, project = region_view(context, root)
             ui = pick.ui_scale(context)
         else:
-            self.report({'INFO'}, 'Click a curve in the 3D View')
+            self.report({'INFO'}, R('Click a curve in the 3D View'))
             return {'CANCELLED'}
         return apply_split(context, root, P, tuple(self.point), view, project, shown_curves(P, context.scene.hairmesh),
                            self.spread or spread(context), ui, self.report)

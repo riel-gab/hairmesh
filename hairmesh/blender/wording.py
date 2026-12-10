@@ -4,6 +4,7 @@
 the core stays the port of the original, so they change here, at the border. tests/test_ui_texts.py checks that every
 key is still in the core. {n}: the number the sentence carries."""
 import re
+from bpy.app.translations import pgettext
 
 CORE_TEXTS = {
     # edit.gizmoBlocked
@@ -41,9 +42,10 @@ CORE_TEXTS = {
 
 
 def core(text):
-    """a sentence of the core as the interface says it; any other one as it is"""
+    """a sentence of the core as the interface says it, translated through the registered dictionary"""
     if text in CORE_TEXTS:
-        return CORE_TEXTS[text]
+        return pgettext(CORE_TEXTS[text])
     n = re.search(r'\d+', text or '')                               # (the core says None where there is no sentence)
     said = CORE_TEXTS.get(text.replace(n[0], '{n}', 1)) if n else None
-    return text if said is None else said.replace('{n}', n[0])
+    said = text if said is None else said.replace('{n}', n[0])
+    return pgettext(said) if isinstance(said, str) else said

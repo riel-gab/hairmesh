@@ -14,6 +14,7 @@ x_count / separate_offered, kept per model state (Project.gen and Project.rev: a
 and the cross plane reads their places — rev, which every drag step bumps), so a sheet drawn at every redraw never
 counts again (xAnchors over the example: about 0.1 s)."""
 import bpy
+from .i18n import T, R
 from bpy.props import IntProperty
 
 from ..core import scene as SC, xjunc as XJ
@@ -81,7 +82,7 @@ class HAIRMESH_OT_separate_x(bpy.types.Operator):
             return {'CANCELLED'}
         a = P.anchors.get(self.anchor) if self.anchor >= 0 else (P.anchors.get(sel.last_anchor) if sel.anchors else None)
         if a is None:
-            self.report({'WARNING'}, 'Select an anchor, or pass its id')
+            self.report({'WARNING'}, R('Select an anchor, or pass its id'))
             return {'CANCELLED'}
         SC.settle(P)                                                # (the frame before the click: the edge curves follow, the curves sampled)
         with slow.part('separate the zones at the X'):
@@ -118,10 +119,10 @@ class HAIRMESH_OT_separate_group_x(bpy.types.Operator):
             return {'CANCELLED'}
         g = P.items.get(self.group) if self.group >= 0 else select.selected_group(P, sel)
         if g is None or g.type != 'group':
-            self.report({'WARNING'}, 'Select a group, or pass its id')
+            self.report({'WARNING'}, R('Select a group, or pass its id'))
             return {'CANCELLED'}
         if not hair_group(g):                                       # (the sheet's button only for a group of hair, 11033: the id form too)
-            self.report({'WARNING'}, 'Separate X Junctions works on a group of hair, not on the Guides or the Meshes group')
+            self.report({'WARNING'}, R('Separate X Junctions works on a group of hair, not on the Guides or the Meshes group'))
             return {'CANCELLED'}
         SC.settle(P)
         gen = P.gen

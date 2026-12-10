@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any
 from math import ceil, hypot
 
 import bpy
+from .i18n import R, T, TD
 from bpy.props import BoolProperty, FloatProperty, FloatVectorProperty, IntProperty
 
 from ..core import crowntool as CT, curves as CM, edit, effects, guidetool as GT, weld as W
@@ -652,7 +653,7 @@ class HAIRMESH_OT_select(_AnchorDragMixin, bpy.types.Operator):
         elif self.deselect_all:
             sel.box([], False)
         else:
-            self.report({'ERROR'}, 'Click in the 3D View with the Select sub-tool, or pass anchor / curve / wall / item / deselect_all')
+            self.report({'ERROR'}, R('Click in the 3D View with the Select sub-tool, or pass anchor / curve / wall / item / deselect_all'))
             return {'CANCELLED'}
         select.store(hm, sel); select.redraw(context)
         return {'FINISHED'}
@@ -736,7 +737,7 @@ class HAIRMESH_OT_select_all(bpy.types.Operator):
         from ..core.selection import nextKind
         root, P, sel = select.current(context)
         if P is None:
-            self.report({'INFO'}, 'No HairMesh project in the scene: nothing to select')
+            self.report({'INFO'}, R('No HairMesh project in the scene: nothing to select'))
             return {'CANCELLED'}
         with slow.part('select all'):
             before = (list(sel.items), list(sel.anchors))
@@ -753,10 +754,10 @@ class HAIRMESH_OT_select_all(bpy.types.Operator):
                 sel.cycle_all(shown, kinds_of(P, sel))
                 shown = all_shown(P, sel)
         if got is None:
-            self.report({'INFO'}, 'Nothing of the HairMesh is shown')
+            self.report({'INFO'}, R('Nothing of the HairMesh is shown'))
             return {'CANCELLED'}
         if (sel.items, sel.anchors) == before:
-            self.report({'INFO'}, 'Everything shown is selected already')
+            self.report({'INFO'}, R('Everything shown is selected already'))
             return {'CANCELLED'}
         n = len(set(shown[kind]) & (set(sel.anchors) if kind == 'anchors' else set(sel.items)))
         self.report({'INFO'}, select_all_text(kind, n, nextKind(shown, kind)))
@@ -811,7 +812,7 @@ class HAIRMESH_OT_select_curve_anchors(bpy.types.Operator):
     def execute(self, context):
         root, P, sel = select.current(context)
         if self.curve < 0:                                          # (Shift+R, Repeat Last: a double click is not repeated)
-            self.report({'INFO'}, 'Double click a curve in the viewport (Select): its anchors')
+            self.report({'INFO'}, R('Double click a curve in the viewport (Select): its anchors'))
             return {'CANCELLED'}
         c = P.items.get(self.curve) if P is not None else None
         if c is None or c.type != 'curve' or not c.anchors:
@@ -837,7 +838,7 @@ class HAIRMESH_OT_move_anchors(bpy.types.Operator):
         root, P, sel = select.current(context)
         anchors = select.anchors_of(P, sel)
         if not anchors:
-            self.report({'INFO'}, 'No anchors selected')
+            self.report({'INFO'}, R('No anchors selected'))
             return {'CANCELLED'}
         edit.moveAnchors(P, anchors, V3(*(f32(d) for d in self.delta)))   # operator floats are float32: the short decimals given
         return _finish_edit(context, root, P)
@@ -920,7 +921,7 @@ class HAIRMESH_OT_insert_anchor(_AnchorDragMixin, bpy.types.Operator):
         root, P, sel = select.current(context)
         c = P.items.get(self.curve)
         if c is None or c.type != 'curve':
-            self.report({'ERROR'}, 'Right-click a curve in the 3D View, or pass curve, sample and t')
+            self.report({'ERROR'}, R('Right-click a curve in the 3D View, or pass curve, sample and t'))
             return {'CANCELLED'}
         CM.rebuild_dirty(P)
         if not (0 <= self.sample < len(c.samples) - 1):
@@ -948,7 +949,7 @@ class HAIRMESH_OT_smooth_drag(bpy.types.Operator):
         root, P, sel = select.current(context)
         anchors = select.anchors_of(P, sel)
         if not anchors or context.area is None or context.area.type != 'VIEW_3D':
-            self.report({'INFO'}, 'Select anchors first: B + a left drag changes their smoothness')
+            self.report({'INFO'}, R('Select anchors first: B + a left drag changes their smoothness'))
             return {'CANCELLED'}                                    # (handled: B does not reach Blender's box select while the tool is active)
         self.root, self.P, self.anchors = root, P, anchors
         self.starts = [a.smooth for a in anchors]; self.x0 = None; self.changed = False
@@ -997,7 +998,7 @@ class HAIRMESH_OT_smooth_drag(bpy.types.Operator):
         root, P, sel = select.current(context)
         anchors = select.anchors_of(P, sel)
         if not anchors or self.value < 0:
-            self.report({'ERROR'}, 'Hold B and drag in the 3D View with anchors selected, or pass value')
+            self.report({'ERROR'}, R('Hold B and drag in the 3D View with anchors selected, or pass value'))
             return {'CANCELLED'}
         edit.setSmooth(P, anchors, f32(self.value))
         return _finish_edit(context, root, P)
@@ -1031,7 +1032,7 @@ def delete_selection(op, context, keep_shape=False):
         had = {c.id: (c.name, sum(1 for x in c.anchors if x.id not in ids)) for a in anchors for c in edit.curvesWith(P, a) if not c.ring}
         touched = edit.deleteAnchors(P, anchors, keep_shape)
         if touched is None:
-            op.report({'WARNING'}, "Disc points can't be deleted: use Reset deformations")
+            op.report({'WARNING'}, R("Disc points can't be deleted: use Reset deformations"))
             return {'CANCELLED'}
         sel = Selection(touched, [])                                # the edited curves stay selected (4798)
         msg = f'HairMesh: {len(anchors)} anchor{"s" if len(anchors) > 1 else ""} deleted'
@@ -1054,7 +1055,7 @@ def delete_selection(op, context, keep_shape=False):
         if tip_curves:                                              # (a Density, Proxy shell or Even loops deleted, 769: S.surfDirty — the locks of its group, scene.evenshell_touch)
             live.touch(root, [i for i in tip_curves if i in P.items])
     else:
-        op.report({'INFO'}, 'Nothing selected')
+        op.report({'INFO'}, R('Nothing selected'))
         return {'CANCELLED'}
     select.store(context.scene.hairmesh, sel)
     if groups:                                                      # a group went (the outliner's X, Backspace: U6): its collection goes too, the locks are rebuilt
@@ -1135,7 +1136,7 @@ class HAIRMESH_OT_select_circle(bpy.types.Operator):
     def invoke(self, context, event):
         v = View.of(context)
         if v is None:
-            self.report({'INFO'}, 'HairMesh Circle Select needs a project and the 3D View')
+            self.report({'INFO'}, R('HairMesh Circle Select needs a project and the 3D View'))
             return {'CANCELLED'}
         self.view = v; self.sel = select.load(context.scene.hairmesh).prune(v.P)
         self.painting = None; self.deselect = False; self.changed = False
@@ -1210,7 +1211,7 @@ class HAIRMESH_OT_select_circle(bpy.types.Operator):
         return {'FINISHED'} if self.changed else {'CANCELLED'}
 
     def execute(self, context):
-        self.report({'INFO'}, 'HairMesh Circle Select runs in the 3D View: press C with the tool active')
+        self.report({'INFO'}, R('HairMesh Circle Select runs in the 3D View: press C with the tool active'))
         return {'CANCELLED'}
 
 
@@ -1228,7 +1229,7 @@ class HAIRMESH_OT_reverse_curves(bpy.types.Operator):
         root, P, sel = select.current(context)
         cs = edit.reverseCurves(P, select.curves_of(P, sel))
         if not cs:
-            self.report({'INFO'}, 'Select curves first')
+            self.report({'INFO'}, R('Select curves first'))
             return {'CANCELLED'}
         return _finish_edit(context, root, P, self.report, 'Curve direction reversed' if len(cs) == 1 else f'{len(cs)} curves reversed')
 
@@ -1257,16 +1258,16 @@ class HAIRMESH_OT_recalc_handles(bpy.types.Operator):
         try:
             _r, P, sel = select.current(context)
             if P is not None and not effects.recalcActs(P, recalc_targets(P, sel)):
-                return RECALC_DONE
+                return TD(RECALC_DONE)
         except Exception:                                           # (a tooltip must never raise)
             pass
-        return cls.__doc__
+        return TD(cls.__doc__)
 
     def execute(self, context):
         root, P, sel = select.current(context)
         anchors = select.anchors_of(P, sel)
         if not anchors and not select.curves_of(P, sel):
-            self.report({'INFO'}, 'Select anchors or curves first')
+            self.report({'INFO'}, R('Select anchors or curves first'))
             return {'CANCELLED'}
         if not effects.recalcActs(P, recalc_targets(P, sel)):      # part 1 of the lot ux7 (the original says "Handles recalculated" anyway, 4808)
             self.report({'INFO'}, RECALC_DONE)
@@ -1343,10 +1344,10 @@ class HAIRMESH_OT_frame_selection(bpy.types.Operator):
         CM.rebuild_dirty(P)
         got = edit.frameBox(P, sel.items, select.anchors_of(P, sel))
         if got is None:
-            self.report({'INFO'}, 'Nothing to frame')
+            self.report({'INFO'}, R('Nothing to frame'))
             return {'CANCELLED'}
         if context.area is None or context.area.type != 'VIEW_3D' or not frame_view(context, root, *got):
-            self.report({'INFO'}, 'Numpad . frames in a 3D View')
+            self.report({'INFO'}, R('Numpad . frames in a 3D View'))
             return {'CANCELLED'}
         context.area.tag_redraw()
         return {'FINISHED'}

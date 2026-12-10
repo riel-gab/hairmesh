@@ -10,8 +10,13 @@ Layout:
                     happen only here.
 """
 
+import bpy
+
+from .translations import translations_dict
+
 
 def register():
+    bpy.app.translations.register(__name__, translations_dict)
     from .blender import register as _register
     _register()
 
@@ -19,3 +24,4 @@ def register():
 def unregister():
     from .blender import unregister as _unregister
     _unregister()
+    bpy.app.translations.unregister(__name__)
