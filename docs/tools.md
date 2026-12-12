@@ -64,7 +64,9 @@ For picking and moving anchors, curves, walls, guides, crowns and converted mesh
   selection move with it. X, Y and Z lock an axis; type a value; **Esc** cancels. With Blender's **Proportional
   Editing** on (the header toggle in Object Mode), the anchors around the selection follow by the falloff chosen in that menu; **Connected**
   measures along the curves, **Projected from View** on the screen. **Page Up** / **Page Down** or the mouse wheel change
-  the radius during the move (**Shift**: finer), shown as a circle. Anchors attached to a curve stay on it.
+  the radius during the move (**Shift**: finer), shown as a circle. Only curves in the same group as the selection
+  follow; anchors welded to another group, or attached to a curve, stay. With it on, **R** and **S** also work on a
+  single anchor.
 - **E** extrudes a curve from its selected first or last anchor: a new anchor follows the mouse as with **G**. Click
   confirms; **Esc** or right-click takes it away. Several selected ends grow together. An end shared with another curve
   does not extrude: the status bar says why. To weld the new anchor to another curve, drop it on an anchor of that

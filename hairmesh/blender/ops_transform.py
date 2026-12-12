@@ -193,6 +193,11 @@ class _Transform:
             lay.prop(self, k)
 
     # ---- proportional editing ----
+    @classmethod
+    def _prop_on(cls, context):
+        """Blender's Object Mode proportional toggle is on and this operator uses it"""
+        return cls.proportional_ok and context.scene.tool_settings.use_proportional_edit_objects
+
     def _prop_from_scene(self, context):
         ts = context.scene.tool_settings
         self.use_proportional_edit = bool(self.proportional_ok and ts.use_proportional_edit_objects)
@@ -240,7 +245,7 @@ class _Transform:
         if not select.has_any(context.scene.hairmesh):
             return NEED
         why = blocked_reason(context)
-        if why is None and cls.mode in ('rotate', 'scale'):
+        if why is None and cls.mode in ('rotate', 'scale') and not cls._prop_on(context):
             try:                                                    # (lot 1.0.2, issue #1; lot 1.4b, item 4: the tooltip says it too)
                 _r, P, sel = select.current(context)
                 if P is not None:
@@ -259,7 +264,8 @@ class _Transform:
         tg = g_pivot(targets(v.P, sel, self.report), self.mode)    # (none: the reason in the status bar; the key stays ours)
         if tg is None:
             return {'CANCELLED'}
-        still = still_why(v.P, tg, self.mode) if self.mode in ('rotate', 'scale') else None
+        # (one anchor turns or scales about itself, but with proportional editing on the anchors around it still follow)
+        still = still_why(v.P, tg, self.mode) if self.mode in ('rotate', 'scale') and not self._prop_on(context) else None
         if still:
             self.report({'INFO'}, still)                             # (no modal that turns or scales nothing: the reason in the status bar, the key stays ours)
             return {'CANCELLED'}

@@ -10,8 +10,10 @@ Blender's rules (editors/transform/transform_generics.cc, calculatePropRatio):
   - Move offsets an anchor by factor x the move, Scale by 1 + factor x (s - 1) (both linear: a lerp from the start to
     the fully transformed position), Rotate turns it by factor x the angle about the same pivot.
 
-The anchors that never follow: those of the transform itself, the anchors attached to a curve (a.att: their curve
-holds them), the anchors of hidden curves and of the rings of a NURBS disc. Frozen handles (c.ovr) of a following
+The anchors that may follow are those of the curves in the same groups as the transformed ones, as the viewport shows
+them (workCurves). The anchors that never follow: those of the transform itself, the anchors attached to a curve
+(a.att: their curve holds them), the anchors shared with a curve of another group (a weld, a crown), and the anchors
+of hidden curves and of the rings of a NURBS disc. Frozen handles (c.ovr) of a following
 anchor turn / stretch by its share of the transform. Everything is set from where the drag started (absolute, not by
 increments), so changing the radius mid-drag recomputes from the start."""
 import heapq
@@ -19,7 +21,7 @@ import math
 import random
 
 from .curves import markAnchorsDirty
-from .edit import isVisible
+from .groups import shownCurves
 from .mat4 import Quat, applyQuaternion, applyMatrix3, applyMatrix4, mat3_from_mat4
 from .vec3 import Vec3
 
@@ -48,9 +50,21 @@ def falloff(kind, d, rnd=None):
     raise ValueError(f'proportional falloff {kind!r}')
 
 
-def _curves(P):
-    """the visible curves whose anchors may follow (not the rings of a NURBS disc)"""
-    return [c for c in P.curves() if not c.ring and isVisible(P, c)]
+def workCurves(P, moved):
+    """the curves whose anchors may follow a transform of the anchors `moved`: of the curves the viewport shows with
+    them selected (groups.shownCurves: visible, shown by their group's mode, not a disc's ring), those in the groups of
+    the curves holding them (the root level counts as one) — never a curve of another group, shown or not"""
+    ids = [a.id for a in moved]
+    idset = set(ids)
+    home = {c.parent for c in P.curves() if any(a.id in idset for a in c.anchors)}
+    return [c for c in shownCurves(P, (), ids)[0] if c.parent in home]
+
+
+def _kept(P, curves):
+    """the anchors that also lie on a curve outside `curves` (a weld to another group, a crown's anchor): they stay, so
+    nothing outside the working groups moves"""
+    inside = {c.id for c in curves}
+    return {a for c in P.curves() if c.id not in inside for a in c.anchors}
 
 
 def _flat(v, n):
@@ -71,7 +85,8 @@ def distances(P, moved, radius, connected=False, view_n=None, starts=None):
         return {}
     at = {a: (s if s is not None else a.pos) for a, s in zip(moved, starts if starts is not None else [None] * len(moved))}
     moved_set = set(moved)
-    curves = _curves(P)
+    curves = workCurves(P, moved)
+    kept = _kept(P, curves)
 
     def pos(a):
         return at.get(a, a.pos)
@@ -97,7 +112,7 @@ def distances(P, moved, radius, connected=False, view_n=None, starts=None):
                 if nd <= radius and nd < best.get(b, math.inf):
                     best[b] = nd; k += 1
                     heapq.heappush(heap, (nd, k, b))
-        return {a: d for a, d in best.items() if a not in moved_set}
+        return {a: d for a, d in best.items() if a not in moved_set and a not in kept}
     # straight: a box around the moved anchors first (most of the hair is far)
     mp = [at[m] for m in moved]
     lo = [min(getattr(p, k) for p in mp) - radius for k in 'xyz']
@@ -106,7 +121,7 @@ def distances(P, moved, radius, connected=False, view_n=None, starts=None):
     r2 = radius * radius
     for c in curves:
         for a in c.anchors:
-            if a in moved_set or id(a) in seen:
+            if a in moved_set or a in kept or id(a) in seen:
                 continue
             seen.add(id(a))
             p = a.pos
