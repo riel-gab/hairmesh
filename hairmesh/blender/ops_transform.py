@@ -20,7 +20,10 @@ anchor alone (with no frozen handle) would turn it about itself: it keeps the ke
     the Loop Step), R in degrees, S a factor;
   - Ctrl: steps (5°, 0.1, a grid step of the view — a power of ten of ~20 px — for G); Shift: fine (a tenth);
   - Enter or LMB confirm (one undo step; G of a single anchor ends in the weld pie when it lands near another, as the
-    direct drag and the gizmo), Esc or RMB cancel (everything back, nothing written).
+    direct drag and the gizmo), Esc or RMB cancel (everything back, nothing written);
+  - proportional editing (ours; core/proportional.py) with Blender's Object Mode toggle on: the anchors around the
+    selection follow by its falloff, Connected and Projected from View as Blender's; PageUp / PageDown or the wheel
+    change the radius (Shift: fine), drawn as a circle about the pivot. Not for the extrudes (E).
 
 The pivot of R and S is the gizmo's: the median point of the selected anchors (the original's, the last selected), or the center of the box of the items' anchors; G keeps its plane through the last selected anchor. The model changes through the gizmo's core
 (edit.gizmoMatrix / gizmoStep: positions from the start, frozen handles by the increment), so G along X typed 10 is the
@@ -36,6 +39,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProp
 from mathutils import Vector
 
 from ..core import curves as CM, edit, thicken as TH
+from ..core import proportional as PE
 from ..core.mat4 import applyQuaternion
 from ..core.selection import Selection
 from ..core.vec3 import V3
@@ -47,6 +51,10 @@ from .ops_gizmo import ATTACH_TO, ONE_ANCHOR, SCALE_ONE_ANCHOR, MeshFollow, _Und
 MODAL_KEYS = ((('LMB', 'Enter'), 'Confirm'), (('RMB', 'Esc'), 'Cancel'), (('X', 'Y', 'Z'), 'Axis (Twice: Local)'), (('Shift', 'X', 'Y', 'Z'), 'Plane'),
         (('Digits',), 'Type a Value'), (('Ctrl',), 'Snap'), (('Shift',), 'Precision'))
 FOLLOW_KEY = (('Alt',), 'Follow Head')                              # (lot 4.7b item 6)
+PROP_KEY = (('Wheel', 'PgUp', 'PgDn'), 'Proportional Size')
+PROP_FALLOFFS = (('SMOOTH', 'Smooth', ''), ('SPHERE', 'Sphere', ''), ('ROOT', 'Root', ''), ('INVERSE_SQUARE', 'Inverse Square', ''),
+                 ('SHARP', 'Sharp', ''), ('LINEAR', 'Linear', ''), ('CONSTANT', 'Constant', ''), ('RANDOM', 'Random', ''))
+PROP_MIN = 1e-5                                                     # (Blender's T_PROP_SIZE_MIN)
 
 AXES = (('NONE', 'None', 'No constraint: the view plane (G), the view axis (R), every axis (S)'),
         ('X', 'X', ''), ('Y', 'Y', ''), ('Z', 'Z', ''))
@@ -158,10 +166,74 @@ class _Transform:
     scale: FloatVectorProperty(name='Scale', description='Scale without an axis: the factors along the model\'s x, y, z', size=3, default=(1.0, 1.0, 1.0), options={'SKIP_SAVE'})
     cancel_: BoolProperty(name='Cancel', description='Non-modal: apply, then cancel (the modal\'s Esc: everything back, no step)', default=False, options={'HIDDEN', 'SKIP_SAVE'})
     attach_to: IntProperty(name='Attach To', description=ATTACH_TO, default=-1, options={'HIDDEN', 'SKIP_SAVE'})
+    # proportional editing (ours): the modal takes Blender's own settings (Object Mode's header toggle, the falloff, the
+    # size, Connected and Projected from View); these keep what the drag used, for Adjust Last Operation
+    use_proportional_edit: BoolProperty(name='Proportional Editing', description='The anchors around the selection follow by a falloff of their distance', default=False, options={'SKIP_SAVE'})
+    proportional_edit_falloff: EnumProperty(name='Proportional Falloff', items=PROP_FALLOFFS, default='SMOOTH', options={'SKIP_SAVE'})
+    proportional_size: FloatProperty(name='Proportional Size', description='The radius, in Blender units', default=1.0, min=PROP_MIN, soft_max=100.0, options={'SKIP_SAVE'})
+    use_proportional_connected: BoolProperty(name='Connected', description='The distance along the curves, not straight', default=False, options={'SKIP_SAVE'})
+    use_proportional_projected: BoolProperty(name='Projected from View', description='The distance on the view plane', default=False, options={'SKIP_SAVE'})
+    proportional_ok = True                                          # (the extrudes: False, the new anchors move alone)
+
+    PROP_PROPS = ('use_proportional_edit', 'proportional_edit_falloff', 'proportional_size', 'use_proportional_connected', 'use_proportional_projected')
 
     @classmethod
     def poll(cls, context):
         return can_run(context, cls.poll_message_set)
+
+    def draw(self, context):
+        """Adjust Last Operation: every property, the proportional ones only where they apply (not the extrudes)"""
+        lay = self.layout; lay.use_property_split = True; lay.use_property_decorate = False
+        for p in self.bl_rna.properties:
+            k = p.identifier
+            if k == 'rna_type' or p.is_hidden or (k in self.PROP_PROPS and not self.proportional_ok):
+                continue
+            if k in self.PROP_PROPS[1:] and not self.use_proportional_edit:
+                continue
+            lay.prop(self, k)
+
+    # ---- proportional editing ----
+    def _prop_from_scene(self, context):
+        ts = context.scene.tool_settings
+        self.use_proportional_edit = bool(self.proportional_ok and ts.use_proportional_edit_objects)
+        self.proportional_edit_falloff = ts.proportional_edit_falloff
+        self.proportional_size = max(PROP_MIN, ts.proportional_size)
+        self.use_proportional_connected = ts.use_proportional_connected
+        self.use_proportional_projected = ts.use_proportional_projected
+
+    def _prop_build(self, P, st, root, view_n=None):
+        """the anchors that follow this drag (PE.Proportional), from where they are now (the start), or None"""
+        if not (self.proportional_ok and self.use_proportional_edit):
+            return None
+        from .coords import root_scale
+        r = self.proportional_size / root_scale(root)               # (Blender units -> the model's)
+        return PE.Proportional(P, st, r, self.proportional_edit_falloff, self.use_proportional_connected,
+                               view_n if self.use_proportional_projected else None)
+
+    def _prop_restore(self):
+        pe = getattr(self, 'prop', None)
+        if pe is not None:
+            pe.restore()
+            CM.markAnchorsDirty(pe.P, pe.anchors); pe.P.rev += 1
+
+    def _prop_circle(self):
+        """the radius drawn around the pivot, as Blender's (region pixels); the overlay left alone without proportional
+        editing"""
+        pe = getattr(self, 'prop', None)
+        if pe is not None:
+            drawmod.overlay = ('circle', self.c.x, self.c.y, pe.radius / self.ps) if self.ps else None
+
+    def _prop_clear_circle(self):
+        if getattr(self, 'prop', None) is not None:
+            drawmod.overlay = None
+
+    def _prop_resize(self, context, event, grow):
+        f = 1.01 if event.shift else 1.1
+        self.proportional_size = max(PROP_MIN, self.proportional_size * (f if grow else 1 / f))
+        context.scene.tool_settings.proportional_size = self.proportional_size   # (kept for the next drag, as Blender's)
+        self._prop_restore()
+        self.prop = self._prop_build(self.P, self.st, self.view.root, self.cam)
+        self._apply(context, event)
 
     @classmethod
     def description(cls, context, properties):
@@ -211,6 +283,8 @@ class _Transform:
         self.pivot_world = v.root.matrix_world @ Vector(to_blender(tg.pivot))
         self.ps = pixel_size(context, v.root, self.pivot_world)
         self.step = grid_step(self.ps)
+        self.prop = None
+        self._prop_from_scene(context)
         self._start(context, event)
         context.window_manager.modal_handler_add(self)
         self._header(context)
@@ -219,6 +293,7 @@ class _Transform:
     def _start(self, context, event):
         """a drag from the start (again whenever the constraint changes: from the anchors as they were — marked, so the
         curves, the drawing and the live walls follow even when the next move computes nothing)"""
+        self._prop_restore()
         self.undo.restore()
         if hasattr(self, 'follow'):
             self.follow.reset()
@@ -236,6 +311,8 @@ class _Transform:
         self.d0 = max((self.m0 - self.c).length, 1.0)
         self.result = (self.st.pos.clone(), self.st.quat.clone(), V3(1, 1, 1))
         set_drag(self.st.pos, self.gz_q, self.view.root)             # (the gizmo, when on, drawn on the proxy of this drag)
+        self.prop = self._prop_build(self.P, self.st, self.view.root, self.cam)
+        self._prop_circle()
 
     def _ray(self, m):
         from .ops_draw import model_ray
@@ -340,6 +417,9 @@ class _Transform:
         set_drag(r[0], self.gz_q, self.view.root)
         self.M = edit.gizmoMatrix(st, *r)
         edit.gizmoStep(P, st, self.M)
+        if getattr(self, 'prop', None) is not None:
+            self.prop.step(st, self.M, r)
+            self._prop_circle()
         # lot 4.7b item 6 (ours): G with Alt held slides the anchors over the head, each at the distance it had when Alt
         # went down (as Blender's own snapping keys: let go, the free move again)
         alt = event.alt if alt is None else alt
@@ -383,7 +463,13 @@ class _Transform:
             else:
                 val = f'{max((sc.x, sc.y, sc.z), key=lambda x: abs(x - 1)):.3f}×'
         follow = self.mode == 'translate' and getattr(self, 'surface_ok', False)
-        live.header(context.area, f'HairMesh {self.title or LABEL[self.mode]} {what}: {val}',(*MODAL_KEYS, FOLLOW_KEY) if follow else MODAL_KEYS)
+        keys = (*MODAL_KEYS, FOLLOW_KEY) if follow else MODAL_KEYS
+        pe = getattr(self, 'prop', None)
+        prop = ''
+        if pe is not None:
+            prop = f'  Proportional Size: {self.proportional_size:.3g} ({len(pe.follow)} following)'
+            keys = (*keys, PROP_KEY)
+        live.header(context.area, f'HairMesh {self.title or LABEL[self.mode]} {what}: {val}{prop}', keys)
 
     def modal(self, context, event):
         try:
@@ -433,6 +519,9 @@ class _Transform:
                 self.typed += DIGITS[t]
             self._apply(context, event)
             return {'RUNNING_MODAL'}
+        if getattr(self, 'prop', None) is not None and v == 'PRESS' and t in {'PAGE_UP', 'PAGE_DOWN', 'WHEELDOWNMOUSE', 'WHEELUPMOUSE'}:
+            self._prop_resize(context, event, grow=t in {'PAGE_UP', 'WHEELDOWNMOUSE'})   # (Blender's keys: PgUp / wheel down grow, Shift fine)
+            return {'RUNNING_MODAL'}
         if (t in {'RET', 'NUMPAD_ENTER'} and v == 'PRESS') or (t == 'LEFTMOUSE' and v == 'PRESS'):
             return self._finish(context)
         if t in {'ESC', 'RIGHTMOUSE'} and v == 'PRESS':
@@ -444,6 +533,7 @@ class _Transform:
     def _finish(self, context):
         live.header(context.area, None)
         set_drag(None, None)
+        self._prop_clear_circle()
         from .ops_gizmo import attach_drag_end
         attach_drag_end()
         drawmod.snap_curve = None; drawmod.weld_cand = None
@@ -526,6 +616,8 @@ class _Transform:
         live.header(context.area, None)
         set_drag(None, None)
         drawmod.snap_curve = None; drawmod.weld_cand = None
+        self._prop_clear_circle()
+        self._prop_restore()
         self.undo.restore(); self.follow.reset()
         CM.markAnchorsDirty(self.P, self.anchors); self.P.rev += 1
         self._drop(context, self.P)
@@ -542,6 +634,7 @@ class _Transform:
                 errorlog.record('transform: cancel after the confirm began to write')
         else:
             try:
+                self._prop_restore()
                 self.undo.restore()
                 CM.markAnchorsDirty(self.P, self.anchors); self.P.rev += 1
                 live.cancel(self.view.root.name)
@@ -554,11 +647,25 @@ class _Transform:
             except Exception:
                 errorlog.record('transform: cancel')                # (never raised: Blender is ending the modal; written, so a model left apart from its text is seen)
         drawmod.snap_curve = None; drawmod.weld_cand = None
+        self._prop_clear_circle()
         from .ops_gizmo import attach_drag_end
         attach_drag_end()
         set_drag(None, None)
 
     # ---- non-modal (tests, the stress test) ----
+    @staticmethod
+    def _view_dir(context, root):
+        """the view direction in the model's space (Projected from View, non-modal), or None outside a 3D View"""
+        rv3d = getattr(context, 'region_data', None)
+        if rv3d is None or not hasattr(rv3d, 'view_rotation'):
+            return None
+        from .coords import from_blender
+        d = root.matrix_world.to_3x3().inverted_safe() @ (rv3d.view_rotation @ Vector((0.0, 0.0, -1.0)))
+        if d.length < 1e-12:
+            return None
+        d.normalize()
+        return V3(*from_blender(d.x, d.y, d.z))
+
     def execute(self, context):
         self.writing = False
         root, P, sel = select.current(context)
@@ -579,9 +686,15 @@ class _Transform:
         else:
             r = (st.pos.clone(), st.quat.clone(), V3(*(f32(x) for x in self.scale)))
         M = edit.gizmoMatrix(st, *r)
+        view_n = self._view_dir(context, root) if self.use_proportional_projected else None
+        pe = self._prop_build(P, st, root, view_n)                  # (before the step: from where the anchors start)
         edit.gizmoStep(P, st, M)
+        if pe is not None:
+            pe.step(st, M, r)
         edit.gizmoMoved(P, st)
         if undo is not None:                                        # the modal's Esc: everything back, nothing written
+            if pe is not None:
+                pe.restore(); CM.markAnchorsDirty(P, pe.anchors)
             undo.restore()
             CM.markAnchorsDirty(P, anchors); P.rev += 1
             self._drop(context, P)
@@ -646,6 +759,7 @@ class HAIRMESH_OT_extrude_anchor(_Transform, bpy.types.Operator):
     bl_label = 'HairMesh Extrude Curve'
     mode = 'translate'
     title = 'Extrude Curve'
+    proportional_ok = False
 
     # (ours, lot 1.2b; nothing of the original.) The selected ends get a new anchor each (edit.extrudeEnd), which becomes
     # the selection, and the G modal moves them: one undo step on confirm (commit_release), the weld pie when one lands near
@@ -798,6 +912,7 @@ class HAIRMESH_OT_extrude_wall(_Transform, bpy.types.Operator):
     mode = 'translate'
     title = 'Extrude Wall'
     free_what = 'Normal'
+    proportional_ok = False
 
     # (ours, lot 1.4c, phase 2b, the owner's request: a flat lock's thickness in one gesture.) The wall's lock grows two
     # curves and three walls (core/thicken.py), the new anchors become the selection, and the G modal moves them: along
